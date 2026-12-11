@@ -6,13 +6,13 @@
 <title>线粒体养成</title>
 <meta name="description" content="运动 · 呼吸 · 体态 · 习惯跟练">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261211c">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211c">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211c">
+<link rel="manifest" href="manifest.json?v=20261211d">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211d">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="线粒体养成">
-<link rel="stylesheet" href="style.css?v=20261211c">
+<link rel="stylesheet" href="style.css?v=20261211d">
 </head>
 <body>
 <header class="app-header">
@@ -58,6 +58,9 @@
     <div class="backup-ops">
       <button id="backup-export" type="button">导出备份</button>
       <button id="backup-import" type="button" class="ghost">导入备份</button>
+    </div>
+    <div class="backup-ops diag-row">
+      <button id="backup-diag" type="button" class="ghost">数据体检（看这台设备存了什么）</button>
     </div>
   </section>
 </main>
@@ -147,6 +150,19 @@
 <div class="toast hidden" id="toast"></div>
 
 <!-- 导出备份弹窗 -->
+<div class="modal hidden" id="diag-modal">
+  <div class="modal-box">
+    <div class="modal-title">数据体检
+      <span class="tip">看清这台设备的这个网址下到底存了什么</span>
+    </div>
+    <textarea id="diag-text" rows="12" readonly></textarea>
+    <div class="modal-actions three">
+      <button id="diag-copy" type="button">复制结果</button>
+      <button id="diag-close" type="button" class="ghost">关闭</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal hidden" id="export-modal">
   <div class="modal-box">
     <div class="modal-title">导出备份
@@ -178,7 +194,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261211c"></script>
+<script src="app.js?v=20261211d"></script>
 <script>
 /* PWA：注册 Service Worker（子目录部署，scope 用相对路径） */
 if ('serviceWorker' in navigator) {

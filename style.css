@@ -311,3 +311,14 @@ section{margin-top:20px}
   background:var(--pink-light);border:1px solid var(--pink);color:#B5655E}
 .backup-warn b{display:block;margin-bottom:3px;color:#A8534B}
 .backup-warn.hidden{display:none}
+
+/* 数据体检 */
+.backup-ops.diag-row{margin-top:8px}
+.backup-ops.diag-row button{font-size:12.5px;padding:10px;font-weight:700}
+#diag-text{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;
+  padding:10px;font-size:11.5px;line-height:1.55;color:var(--sub);background:var(--card2);
+  resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;margin-bottom:12px;
+  white-space:pre;overflow:auto}
+#diag-text:focus{outline:none;border-color:var(--blue)}
+#diag-copy{background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff}
+#diag-close{background:var(--card2);color:var(--sub);border:1px solid var(--line)}

@@ -4,7 +4,7 @@
 const DB_KEY = 'mito_db_v1';
 const RAW_KEY = 'mito_db_v1__raw';   // 无法解析的旧数据留档，绝不覆盖
 let loadIssue = null;                // 读取异常信息 {reason, raw}
-const VERSION = '20261211c';
+const VERSION = '20261211d';
 
 const METRICS = {
   morning:{label:'体重（早）',unit:'斤',color:'blue',colorVar:'#90ACF4',dark:'#6B8BD9'},
@@ -53,6 +53,41 @@ function defaultDB(){
     ]
   };
 }
+/* ---------- 记录字段归一化：兼容历史各种写法，绝不改动原始存储 ---------- */
+function normDate(s){
+  s=String(s==null?'':s).trim();
+  let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);
+  if(m)return m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2);
+  if(/^\d{8}$/.test(s))return s.slice(0,4)+'-'+s.slice(4,6)+'-'+s.slice(6,8);
+  return '';
+}
+// 把各种历史字段写法统一成 {date, value}，无法识别的项丢弃（不写回存储）
+function normRecords(arr){
+  if(!Array.isArray(arr))return [];
+  const out=[];
+  arr.forEach(x=>{
+    if(!x||typeof x!=='object')return;
+    let d=x.date!==undefined?x.date:(x.d!==undefined?x.d:(x.day!==undefined?x.day:(x.ymd!==undefined?x.ymd:(x.dateStr!==undefined?x.dateStr:''))));
+    d=normDate(d);
+    if(!d)return;
+    let v=x.value;
+    if(v===undefined)v=x.v;
+    if(v===undefined)v=x.val;
+    if(v===undefined)v=x.weight;
+    if(v===undefined)v=x.num;
+    if(typeof v==='string')v=parseFloat(v);
+    if(typeof v!=='number'||!isFinite(v))return;
+    out.push({date:d, value:v});
+  });
+  const map={};
+  out.forEach(r=>{map[r.date]=r;});
+  return Object.keys(map).sort().map(k=>map[k]);
+}
+function fmtNum(v,digits){
+  const n=Number(v);
+  return isFinite(n)?n.toFixed(digits):'—';
+}
+
 function loadDB(){
   let raw = null;
   try{ raw = localStorage.getItem(DB_KEY); }catch(e){ return defaultDB(); }
@@ -87,6 +122,15 @@ function loadDB(){
   }catch(e){
     markLoadIssue('迁移过程出错', raw);
     return defaultDB();
+  }
+  // 记录字段归一化：旧数据可能用 d/v、day/val 等写法，统一成 {date,value}
+  if(r.metrics && typeof r.metrics==='object'){
+    Object.keys(r.metrics).forEach(k=>{
+      const it=r.metrics[k];
+      if(!it||typeof it!=='object')return;
+      if(!Array.isArray(it.records))it.records=[];
+      it.records=normRecords(it.records);
+    });
   }
   if(r.bubbles && r.metrics)return r;
   // 结构不完整：不静默丢弃，把原始内容留档后再用默认值
@@ -142,37 +186,53 @@ function renderMetricTabs(){
   });
 }
 
+// 各渲染环节互相隔离：任何一个出错都不影响其余部分（避免整页空白）
+function safeRender(name,fn){
+  try{ fn(); }catch(e){ console.error('[render:'+name+']',e); }
+}
 function renderMetricModule(){
-  renderMetricTabs();
-  const m=METRICS[currentMetric];
-  $('m-unit').textContent=m.unit;
-  $('m-add').textContent=editingKey?'保存修改':'添加';
-  if(!editingKey){$('m-date').value=todayStr();$('m-value').value='';}
-  renderMetricStats();
-  renderGlobalChart();
-  renderMetricList();
+  safeRender('tabs',renderMetricTabs);
+  const m=METRICS[currentMetric]||METRICS.morning;
+  try{
+    $('m-unit').textContent=m.unit;
+    $('m-add').textContent=editingKey?'保存修改':'添加';
+    if(!editingKey){$('m-date').value=todayStr();$('m-value').value='';}
+  }catch(e){console.error('[render:head]',e);}
+  safeRender('stats',renderMetricStats);
+  safeRender('chart',renderGlobalChart);
+  safeRender('list',renderMetricList);
 }
 
 function renderMetricStats(){
-  const recs=db.metrics[currentMetric].records;
   const box=$('metric-stats');
-  const m=METRICS[currentMetric];
+  const m=METRICS[currentMetric]||{unit:''};
+  const mm=db.metrics[currentMetric]||{records:[]};
+  const recs=Array.isArray(mm.records)?mm.records:[];
   if(recs.length===0){
     box.innerHTML='<div class="stat"><div class="k">最新</div><div class="v">—</div></div>'+
       '<div class="stat"><div class="k">记录次数</div><div class="v">0</div></div>'+
       '<div class="stat"><div class="k">较首次</div><div class="v">—</div></div>';
     return;
   }
-  const first=recs[0].value, last=recs[recs.length-1].value, d=last-first;
-  const cls=d>0?'up':(d<0?'down':''), sign=d>0?'+':(d<0?'':'');
+  const first=Number(recs[0]&&recs[0].value), last=Number(recs[recs.length-1]&&recs[recs.length-1].value);
+  const ok=isFinite(first)&&isFinite(last);
+  const d=ok?last-first:0;
+  const cls=ok?(d>0?'up':(d<0?'down':'')):'', sign=ok?(d>0?'+':(d<0?'':'')):'';
+  const lastTxt=ok?last.toFixed(1):'—';
+  const dTxt=ok?(sign+d.toFixed(1)):'—';
   box.innerHTML=
-    `<div class="stat"><div class="k">最新</div><div class="v">${last.toFixed(1)}<span class="unit">${m.unit}</span></div></div>`+
+    `<div class="stat"><div class="k">最新</div><div class="v">${lastTxt}<span class="unit">${m.unit}</span></div></div>`+
     `<div class="stat"><div class="k">记录次数</div><div class="v">${recs.length}</div></div>`+
-    `<div class="stat"><div class="k">较首次</div><div class="v ${cls}">${sign}${d.toFixed(1)}<span class="unit">${m.unit}</span></div></div>`;
+    `<div class="stat"><div class="k">较首次</div><div class="v ${cls}">${dTxt}<span class="unit">${m.unit}</span></div></div>`;
 }
 
 function renderGlobalChart(){
-  const allRecs=Object.keys(METRICS).flatMap(k=>db.metrics[k].records.map(r=>({...r,key:k})));
+  const allRecs=Object.keys(METRICS).flatMap(k=>{
+    const it=db.metrics[k]||{};
+    const rs=Array.isArray(it.records)?it.records:[];
+    return rs.filter(r=>r&&r.date&&isFinite(Number(r.value)))
+             .map(r=>({...r,value:Number(r.value),key:k}));
+  });
   const box=$('global-chart');
   const titleEl=$('global-chart-title');
   if(allRecs.length<2){
@@ -237,17 +297,21 @@ function renderGlobalChart(){
 }
 
 function renderMetricList(){
-  const metric=db.metrics[currentMetric];
+  const metric=db.metrics[currentMetric]||{records:[]};
+  const recs=Array.isArray(metric.records)?metric.records:[];
   const box=$('metric-list');
-  const m=METRICS[currentMetric];
-  if(metric.records.length===0){box.innerHTML='<div class="empty">还没有记录，添加第一条吧</div>';return;}
-  box.innerHTML=metric.records.slice().reverse().map(r=>
-    `<div class="mrow">
-       <span class="date">${r.date.slice(5)}</span>
-       <span class="val">${r.value.toFixed(currentMetric==='waist'||currentMetric==='belly'?0:1)}<span class="unit">${m.unit}</span></span>
-       <button class="edit" data-d="${r.date}">改</button>
-       <button class="del" data-d="${r.date}">✕</button>
-     </div>`).join('');
+  const m=METRICS[currentMetric]||{unit:''};
+  if(recs.length===0){box.innerHTML='<div class="empty">还没有记录，添加第一条吧</div>';return;}
+  const digits=(currentMetric==='waist'||currentMetric==='belly')?0:1;
+  box.innerHTML=recs.slice().reverse().map(r=>{
+    const ds=(r&&r.date)?String(r.date):'';
+    return `<div class="mrow">
+       <span class="date">${escapeHtml(ds.length>=10?ds.slice(5):(ds||'—'))}</span>
+       <span class="val">${fmtNum(r&&r.value,digits)}<span class="unit">${m.unit}</span></span>
+       <button class="edit" data-d="${escapeHtml(ds)}">改</button>
+       <button class="del" data-d="${escapeHtml(ds)}">✕</button>
+     </div>`;
+  }).join('');
   box.querySelectorAll('.del').forEach(b=>b.onclick=()=>{deleteMetric(currentMetric,b.dataset.d);renderMetricModule();toast('已删除');});
   box.querySelectorAll('.edit').forEach(b=>b.onclick=()=>{
     const r=db.metrics[currentMetric].records.find(x=>x.date===b.dataset.d);if(!r)return;
@@ -621,6 +685,117 @@ function renderBackupWarning(){
     escapeHtml((loadIssue&&loadIssue.reason)||'未知原因')+'，原样保留 '+raw.length+' 字符）。'+
     '点「导出备份」会把它一起带上，发给开发者可修复。';
 }
+/* ---------- 数据体检：把「这台设备这个网址下到底存了什么」查清楚 ---------- */
+function buildDiag(){
+  const L=[];
+  L.push('【线粒体养成 · 数据体检】');
+  L.push('版本：'+VERSION);
+  L.push('时间：'+new Date().toLocaleString('zh-CN'));
+  L.push('站点：'+location.host+' ｜ 路径：'+location.pathname);
+  L.push('带参数：'+(location.search||'（无）'));
+  L.push('浏览器：'+(navigator.userAgent||'').slice(0,150));
+  L.push('');
+
+  // 1. 本地存储全貌
+  L.push('— 本地存储（localStorage）—');
+  let keys=[];
+  try{ for(let i=0;i<localStorage.length;i++) keys.push(localStorage.key(i)); }catch(e){ L.push('  读取失败：'+e.message); }
+  keys=keys.filter(Boolean).sort();
+  if(!keys.length){ L.push('  （一项都没有）'); }
+  keys.forEach(k=>{
+    let v=''; try{ v=localStorage.getItem(k)||''; }catch(e){}
+    L.push('  '+k+'  →  '+v.length+' 字符');
+  });
+  L.push('');
+
+  // 2. 主数据
+  L.push('— 主数据 '+DB_KEY+' —');
+  let mainRaw=null;
+  try{ mainRaw=localStorage.getItem(DB_KEY); }catch(e){}
+  if(mainRaw===null){
+    L.push('  不存在');
+    L.push('  ⇒ 这个浏览器在这个网址下没有保存过记录，或已被系统/浏览器清理');
+  }else{
+    L.push('  存在，共 '+mainRaw.length+' 字符');
+    L.push('  开头 200 字：');
+    L.push('  '+mainRaw.slice(0,200));
+    let o=null,parsed=true;
+    try{ o=JSON.parse(mainRaw); }catch(e){ parsed=false; }
+    if(!parsed){
+      L.push('  ⚠ 内容无法解析为 JSON（数据在，但读不出来）');
+    }else if(!o||typeof o!=='object'){
+      L.push('  ⚠ 内容不是有效对象');
+    }else{
+      const m=o.metrics;
+      if(m){
+        [['morning','体重(早)'],['evening','体重(晚)'],['waist','腰围'],['belly','肚围']].forEach(p=>{
+          const it=m[p[0]]||{};
+          const n=Array.isArray(it.records)?it.records.length:0;
+          const u=it.unit?(' '+it.unit):'';
+          L.push('  '+p[1]+'：'+n+' 条'+u);
+        });
+        // 原始样本：用于核对字段写法，判断是否被识别
+        const sampleKey=Object.keys(m).find(k=>m[k]&&Array.isArray(m[k].records)&&m[k].records.length);
+        if(sampleKey){
+          const rs=m[sampleKey].records;
+          L.push('  原始样本['+sampleKey+'] 首条：'+JSON.stringify(rs[0]).slice(0,120));
+          L.push('  原始样本['+sampleKey+'] 末条：'+JSON.stringify(rs[rs.length-1]).slice(0,120));
+          L.push('  识别结果：'+normRecords(rs).length+' 条（识别为 0 说明字段名对不上）');
+        }
+      }else if(o.weight&&Array.isArray(o.weight.records)){
+        L.push('  旧结构 weight：'+o.weight.records.length+' 条');
+        L.push('  原始样本：'+JSON.stringify(o.weight.records[0]||null).slice(0,120));
+      }else{
+        L.push('  没有 metrics 字段（结构不完整）');
+      }
+      const bs=Array.isArray(o.bubbles)?o.bubbles:[];
+      L.push('  气泡：'+bs.length+' 个');
+      bs.forEach(b=>{
+        const n=b.checkins?Object.keys(b.checkins).length:0;
+        const st=(b.practice&&Array.isArray(b.practice.steps))?b.practice.steps.length:0;
+        L.push('    · '+(b.title||'(无标题)')+' ｜ 打卡 '+n+' 天 ｜ 步骤 '+st+' 行');
+      });
+      L.push('  顶层字段：'+Object.keys(o).join(', '));
+    }
+  }
+  L.push('');
+
+  // 3. 留档数据
+  L.push('— 留档数据 '+RAW_KEY+' —');
+  let rawv=null;
+  try{ rawv=localStorage.getItem(RAW_KEY); }catch(e){}
+  L.push(rawv?('  存在，共 '+rawv.length+' 字符'):'  不存在');
+  L.push('');
+
+  // 4. Cookie（旧沙箱站靠它免 sharecode）
+  L.push('— Cookie —');
+  let ck='';
+  try{ ck=document.cookie||''; }catch(e){}
+  L.push('  可读 cookie：'+(ck?ck:'（无）'));
+
+  return L.join('\n');
+}
+function openDiag(){
+  $('diag-text').value=buildDiag();
+  $('diag-modal').classList.remove('hidden');
+}
+function closeDiag(){$('diag-modal').classList.add('hidden');}
+function copyDiag(){
+  const ta=$('diag-text');
+  const txt=ta.value;
+  const fallback=()=>{
+    ta.removeAttribute('readonly');
+    ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
+    let ok=false;
+    try{ok=document.execCommand('copy');}catch(e){ok=false;}
+    ta.setAttribute('readonly','');
+    toast(ok?'已复制，发给开发者即可':'请长按文本框全选后手动复制');
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('已复制，发给开发者即可')).catch(fallback);
+  }else fallback();
+}
+
 function openExport(){
   $('export-text').value=JSON.stringify(buildBackup());
   $('export-modal').classList.remove('hidden');
@@ -753,6 +928,9 @@ function bind(){
   $('export-close').onclick=closeExport;
   $('import-cancel').onclick=closeImport;
   $('import-confirm').onclick=confirmImport;
+  $('backup-diag').onclick=openDiag;
+  $('diag-copy').onclick=copyDiag;
+  $('diag-close').onclick=closeDiag;
   $('import-file').onchange=e=>{
     const f=e.target.files&&e.target.files[0];
     if(!f)return;
@@ -763,12 +941,14 @@ function bind(){
   };
   $('export-modal').addEventListener('click',e=>{if(e.target.id==='export-modal')closeExport();});
   $('import-modal').addEventListener('click',e=>{if(e.target.id==='import-modal')closeImport();});
+  $('diag-modal').addEventListener('click',e=>{if(e.target.id==='diag-modal')closeDiag();});
   $('bubble-detail').addEventListener('click',e=>{if(e.target.id==='bubble-detail')closeBubble();});
   $('add-modal').addEventListener('click',e=>{if(e.target.id==='add-modal')closeAddModal();});
 }
 
-/* ---------- 启动 ---------- */
-bind();
-renderMetricModule();
-renderBelt();
-renderBackupWarning();
+/* ---------- 启动 ----------
+   每步独立隔离：任何一步出错都不至于让整页空白（这是「打开像没数据」的元凶之一） */
+safeRender('bind',bind);
+safeRender('metric',renderMetricModule);
+safeRender('belt',renderBelt);
+safeRender('backupWarn',renderBackupWarning);

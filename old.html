@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>正在打开旧数据页…</title>
+<!-- 三重跳转：meta refresh（最兼容） → JS replace → 手动按钮 -->
+<meta http-equiv="refresh" content="0;url=https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:24px;background:#FFF8F2;color:#4A3F3A;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{width:100%;max-width:400px;text-align:center}
+  h1{font-size:19px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{font-size:13px;color:#9A8A80;margin:0 0 22px;line-height:1.6}
+  .btn{display:block;padding:15px;border-radius:12px;font-size:16px;font-weight:800;
+    text-decoration:none;color:#fff;background:linear-gradient(90deg,#F2A48A,#E08A6E);
+    box-shadow:0 6px 16px rgba(224,138,110,.35);margin-bottom:12px}
+  .btn.alt{background:#fff;color:#8A7A70;border:1px solid #EADFD6;box-shadow:none;font-size:14px;padding:12px}
+  .url{margin-top:18px;padding:12px;border-radius:10px;background:#fff;border:1px dashed #E0CFC4;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.7;color:#7A6A60;
+    word-break:break-all;-webkit-user-select:all;user-select:all}
+  .tip{margin-top:16px;font-size:12px;line-height:1.75;color:#9A8A80;text-align:left;
+    background:#FFFDFB;border:1px solid #F0E4DA;border-radius:10px;padding:12px}
+  .tip b{color:#C4705A}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>正在打开旧数据页…</h1>
+  <p class="sub">如果 3 秒内没有自动跳转，点下面的按钮</p>
+
+  <a class="btn" id="go" href="https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5">打开旧数据页（看我的记录）</a>
+  <a class="btn alt" href="https://little-fish-ccc.github.io/mito/">先去新站（空的，用于导入）</a>
+
+  <div class="url" id="url">https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5</div>
+
+  <div class="tip">
+    <b>一定要看到「线粒体养成」标题</b>才算进对了。<br>
+    如果显示「链接不完整」，说明 <b>?sharecode=G4CHMRNJW5</b> 这段被截断了 ——
+    长按上面那个方框里的文字全选复制，粘到浏览器地址栏再回车。<br><br>
+    成功打开一次之后，你手机就记住了（有效期 30 天），
+    原来那个不带参数的旧网址也就重新能用了。
+  </div>
+</div>
+<script>
+  var TARGET = 'https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5';
+  document.getElementById('go').href = TARGET;
+  document.getElementById('url').textContent = TARGET;
+  // 若 meta refresh 被拦，再用 JS 跳一次
+  setTimeout(function () { try { location.replace(TARGET); } catch (e) {} }, 400);
+</script>
+</body>
+</html>
