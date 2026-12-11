@@ -4,13 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>打开旧数据 · 线粒体养成</title>
+<title>正在打开…</title>
+<script>
+  /* 这一页只是"门"：本身不显示任何记录，作用是把带 sharecode 的完整地址打开。
+     旧沙箱站现在必须带 ?sharecode= 才能进，手输或转发极易被截断，
+     所以用这个无参数短地址做中转，打开即自动跳转。 */
+  var TARGET = 'https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5';
+  window.location.replace(TARGET);
+</script>
 <style>
-  :root{
-    --bg:#FDF7F0; --card:#fff; --line:#EDE7DE; --text:#3E3A36; --sub:#8C8A86;
-    --blue:#90ACF4; --blue-dark:#6B8BD9; --peach:#FAC596; --peach-dark:#E4A774;
-    --yellow:#FFF2BA; --shadow:0 8px 28px rgba(89,76,60,.10);
-  }
+  :root{--bg:#FDF7F0;--card:#fff;--line:#EDE7DE;--text:#3E3A36;--sub:#8C8A86;
+    --blue:#90ACF4;--blue-dark:#6B8BD9;--peach:#FAC596;--peach-dark:#E4A774;
+    --yellow:#FFF2BA;--shadow:0 8px 28px rgba(89,76,60,.10)}
   *{box-sizing:border-box}
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
     padding:22px;background:var(--bg);color:var(--text);
@@ -20,26 +25,25 @@
   .icon{width:56px;height:56px;border-radius:50%;background:var(--yellow);
     display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:26px}
   h1{font-size:19px;margin:0 0 8px;font-weight:800}
-  p.sub{font-size:13px;color:var(--sub);line-height:1.6;margin:0 0 20px}
-  .btn{display:block;width:100%;padding:14px;border-radius:12px;border:none;
-    font-size:15px;font-weight:800;color:#fff;cursor:pointer;text-decoration:none;
+  p.sub{font-size:13px;color:var(--sub);line-height:1.7;margin:0 0 18px}
+  .btn{display:block;width:100%;padding:15px;border-radius:12px;border:none;
+    font-size:16px;font-weight:800;color:#fff;cursor:pointer;text-decoration:none;
     background:linear-gradient(90deg,var(--blue),var(--blue-dark));margin-bottom:12px}
   .btn.alt{background:linear-gradient(90deg,var(--peach),var(--peach-dark))}
-  .btn:active{transform:scale(.98)}
-  .url{margin-top:16px;padding:11px;border-radius:10px;background:#FBF6EF;
+  .url{margin-top:14px;padding:11px;border-radius:10px;background:#FBF6EF;
     border:1px dashed var(--line);font-size:11px;line-height:1.5;color:var(--sub);
     word-break:break-all;font-family:ui-monospace,Menlo,Consolas,monospace;text-align:left;
     -webkit-user-select:all;user-select:all}
-  .tip{margin-top:14px;font-size:12px;color:var(--sub);line-height:1.6;text-align:left;
-    background:#FFF9DE;border-radius:10px;padding:11px}
-  .tip b{color:var(--peach-dark)}
+  .tip{margin-top:16px;font-size:12px;line-height:1.7;text-align:left;color:var(--sub)}
+  .tip b{color:#A8534B}
 </style>
 </head>
 <body>
 <div class="box">
-  <div class="icon">📦</div>
-  <h1>打开旧数据页面</h1>
-  <p class="sub" id="msg">点下面的按钮进入。进去后确认能看到「线粒体养成」。</p>
+  <div class="icon">⏳</div>
+  <h1>正在打开旧数据页面…</h1>
+  <p class="sub">如果 2 秒后没有自动跳转，点下面这个按钮。<br>
+    <b>进去之后</b>才是你的记录，这一页本身不显示数据。</p>
 
   <a class="btn" id="go" href="#">打开旧数据页面</a>
   <a class="btn alt" href="https://little-fish-ccc.github.io/mito/">先去新站</a>
@@ -47,16 +51,16 @@
   <div class="url" id="url"></div>
 
   <div class="tip">
-    <b>跳转后一定要看到页面底部的「数据备份」卡片</b><br>
-    点「导出备份」→「复制」，然后回新站「导入备份」粘贴。<br><br>
-    如果显示「链接不完整」，说明地址里的 <b>?sharecode=…</b> 被截掉了，
-    请回到这一页重新点按钮。
+    <b>重要</b>：进到「线粒体养成」之后，拉到页面最底部，
+    你会看到「数据备份」卡片 → 点「导出备份」→「复制」，
+    再去新站「导入备份」粘贴。
   </div>
 </div>
 <script>
-  var TARGET = 'https://a43b48afdc8ffa808.app.workbuddy.link/?sharecode=G4CHMRNJW5';
   document.getElementById('go').href = TARGET;
   document.getElementById('url').textContent = TARGET;
+  /* 再兜一次：个别浏览器会拦 head 里的跳转 */
+  setTimeout(function(){ try{ window.location.replace(TARGET); }catch(e){} }, 800);
 </script>
 </body>
 </html>
