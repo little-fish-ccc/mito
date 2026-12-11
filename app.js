@@ -2,7 +2,7 @@
  * 海盐奶芙色卡：#90ACF4 #FFF2BA #F9B2AC #FAC596
  * 纯前端，localStorage 持久化，版本号递增用于缓存破坏。 */
 const DB_KEY = 'mito_db_v1';
-const VERSION = '20261211a';
+const VERSION = '20261211b';
 
 const METRICS = {
   morning:{label:'体重（早）',unit:'斤',color:'blue',colorVar:'#90ACF4',dark:'#6B8BD9'},
@@ -581,6 +581,112 @@ function confirmAdd(){
   db.bubbles.push(b);saveDB();renderBelt();closeAddModal();toast('已添加「'+title+'」');
 }
 
+/* ---------- 数据备份：导出 / 导入 ---------- */
+function buildBackup(){
+  return {app:'mito',schema:1,version:VERSION,exportedAt:new Date().toISOString(),db:db};
+}
+function openExport(){
+  $('export-text').value=JSON.stringify(buildBackup());
+  $('export-modal').classList.remove('hidden');
+}
+function closeExport(){$('export-modal').classList.add('hidden');}
+function copyExport(){
+  const ta=$('export-text');
+  const txt=ta.value;
+  const done=()=>toast('已复制，去新站「导入备份」粘贴');
+  const fallback=()=>{
+    ta.removeAttribute('readonly');
+    ta.focus();ta.select();ta.setSelectionRange(0,txt.length);
+    let ok=false;
+    try{ok=document.execCommand('copy');}catch(e){ok=false;}
+    ta.setAttribute('readonly','');
+    toast(ok?'已复制，去新站「导入备份」粘贴':'请长按文本框全选后手动复制');
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(fallback);
+  }else fallback();
+}
+function downloadExport(){
+  const txt=$('export-text').value;
+  const d=new Date();
+  const stamp=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const name='线粒体养成-备份-'+stamp+'.json';
+  try{
+    const blob=new Blob([txt],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=name;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+    toast('备份文件已下载');
+  }catch(e){
+    toast('当前浏览器不支持下载，请用「复制」');
+  }
+}
+function openImport(){
+  $('import-text').value='';
+  $('import-file').value='';
+  $('import-modal').classList.remove('hidden');
+}
+function closeImport(){$('import-modal').classList.add('hidden');}
+// 兼容三种来源：备份包装 {app,db} / 裸 db / 更早期的 weight 结构
+function normalizeImported(raw){
+  let d = (raw && typeof raw==='object' && raw.db) ? raw.db : raw;
+  if(!d || typeof d!=='object') throw new Error('不是有效的备份内容');
+  if(!d.metrics && !d.bubbles && !d.weight) throw new Error('备份里没有可用数据');
+  if(!d.metrics && d.weight){ d={metrics:{morning:d.weight}}; }
+  const base=defaultDB();
+  const out={metrics:{},bubbles:[]};
+  for(const k of Object.keys(base.metrics)){
+    const src=(d.metrics&&d.metrics[k])||null;
+    if(src&&Array.isArray(src.records)){
+      out.metrics[k]=Object.assign({},base.metrics[k],src);
+      out.metrics[k].records=src.records
+        .filter(r=>r&&r.date&&r.value!=null&&!isNaN(parseFloat(r.value)))
+        .map(r=>({date:String(r.date),value:parseFloat(r.value),note:r.note||''}));
+    }else out.metrics[k]=base.metrics[k];
+  }
+  const bs=(Array.isArray(d.bubbles)&&d.bubbles.length)?d.bubbles:base.bubbles;
+  out.bubbles=bs.map((b,i)=>{
+    const o={
+      id:b.id||('b'+(Date.now()+i)),
+      title:b.title||'未命名',
+      hasPractice:!!b.hasPractice,
+      checkins:(b.checkins&&typeof b.checkins==='object')?b.checkins:{},
+      notes:(b.notes&&typeof b.notes==='object')?b.notes:{}
+    };
+    if(o.hasPractice){
+      const p=b.practice||{};
+      o.practice={
+        cd1:Math.max(1,parseInt(p.cd1)||10),
+        cd2:Math.max(1,parseInt(p.cd2)||15),
+        groups:Math.max(1,parseInt(p.groups)||3)
+      };
+      if(Array.isArray(p.steps)&&p.steps.length)o.practice.steps=p.steps;
+    }
+    return o;
+  });
+  return out;
+}
+function confirmImport(){
+  const raw=($('import-text').value||'').trim();
+  if(!raw){toast('请先选择备份文件或粘贴备份内容');return;}
+  let parsed;
+  try{parsed=JSON.parse(raw);}catch(e){toast('内容不是合法的备份 JSON');return;}
+  let nd;
+  try{nd=normalizeImported(parsed);}catch(e){toast('导入失败：'+e.message);return;}
+  const cnt=Object.keys(nd.metrics).reduce((n,k)=>n+nd.metrics[k].records.length,0);
+  if(!confirm('导入会覆盖当前数据。\n将导入：'+nd.bubbles.length+' 个习惯、'+cnt+' 条身体记录。\n确定继续？'))return;
+  db=nd;
+  saveDB();
+  closeImport();
+  closeBubble();
+  renderMetricModule();
+  renderBelt();
+  toast('导入成功');
+}
+function renderAll(){renderMetricModule();renderBelt();}
+
 /* ---------- 事件绑定 ---------- */
 function bind(){
   $('m-add').onclick=onMetricAdd;
@@ -603,6 +709,24 @@ function bind(){
   $('edit-steps-modal').addEventListener('click',e=>{if(e.target.id==='edit-steps-modal')closeEditSteps();});
   $('add-cancel').onclick=closeAddModal;
   $('add-confirm').onclick=confirmAdd;
+  // 备份
+  $('backup-export').onclick=openExport;
+  $('backup-import').onclick=openImport;
+  $('export-copy').onclick=copyExport;
+  $('export-download').onclick=downloadExport;
+  $('export-close').onclick=closeExport;
+  $('import-cancel').onclick=closeImport;
+  $('import-confirm').onclick=confirmImport;
+  $('import-file').onchange=e=>{
+    const f=e.target.files&&e.target.files[0];
+    if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{$('import-text').value=String(r.result||'');toast('文件已读取，点「导入」生效');};
+    r.onerror=()=>toast('文件读取失败');
+    r.readAsText(f);
+  };
+  $('export-modal').addEventListener('click',e=>{if(e.target.id==='export-modal')closeExport();});
+  $('import-modal').addEventListener('click',e=>{if(e.target.id==='import-modal')closeImport();});
   $('bubble-detail').addEventListener('click',e=>{if(e.target.id==='bubble-detail')closeBubble();});
   $('add-modal').addEventListener('click',e=>{if(e.target.id==='add-modal')closeAddModal();});
 }

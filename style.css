@@ -284,3 +284,24 @@ section{margin-top:20px}
   color:#fff;padding:10px 18px;border-radius:20px;font-size:13px;z-index:80;opacity:0;
   transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:1}
+
+/* ===== 数据备份 ===== */
+#backup-module{margin-top:18px}
+.backup-ops{display:flex;gap:10px}
+.backup-ops button{flex:1;padding:11px;border-radius:10px;font-weight:800;font-size:14px;
+  cursor:pointer;border:none;background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff}
+.backup-ops button.ghost{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
+.modal-actions.three button{font-size:13px;padding:10px 6px}
+#export-copy{background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff}
+#export-download{background:linear-gradient(90deg,var(--peach),var(--peach-dark));color:#fff}
+#export-close{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
+#import-cancel{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
+#import-confirm{background:linear-gradient(90deg,var(--good),#4FB392);color:#fff}
+#export-text,#import-text{width:100%;box-sizing:border-box;border:1px solid var(--line);
+  border-radius:10px;padding:10px;font-size:12px;line-height:1.5;color:var(--sub);
+  background:var(--card2);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;
+  margin-bottom:12px;word-break:break-all}
+#export-text:focus,#import-text:focus{outline:none;border-color:var(--blue)}
+.pick-file{display:flex;align-items:center;justify-content:center;margin-bottom:10px;
+  padding:12px;font-size:13px;font-weight:700;background:var(--yellow-light);
+  border:1px dashed var(--yellow-dark);border-radius:10px;color:var(--peach-dark);cursor:pointer}
