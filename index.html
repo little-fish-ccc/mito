@@ -6,13 +6,13 @@
 <title>线粒体养成</title>
 <meta name="description" content="运动 · 呼吸 · 体态 · 习惯跟练">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261211b">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211b">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211b">
+<link rel="manifest" href="manifest.json?v=20261211c">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211c">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="线粒体养成">
-<link rel="stylesheet" href="style.css?v=20261211b">
+<link rel="stylesheet" href="style.css?v=20261211c">
 </head>
 <body>
 <header class="app-header">
@@ -54,6 +54,7 @@
   <!-- 数据备份 -->
   <section class="card" id="backup-module">
     <div class="card-head"><span class="dot"></span>数据备份</div>
+    <div class="backup-warn hidden" id="backup-warn"></div>
     <div class="backup-ops">
       <button id="backup-export" type="button">导出备份</button>
       <button id="backup-import" type="button" class="ghost">导入备份</button>
@@ -177,7 +178,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261211b"></script>
+<script src="app.js?v=20261211c"></script>
 <script>
 /* PWA：注册 Service Worker（子目录部署，scope 用相对路径） */
 if ('serviceWorker' in navigator) {

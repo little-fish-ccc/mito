@@ -2,7 +2,9 @@
  * 海盐奶芙色卡：#90ACF4 #FFF2BA #F9B2AC #FAC596
  * 纯前端，localStorage 持久化，版本号递增用于缓存破坏。 */
 const DB_KEY = 'mito_db_v1';
-const VERSION = '20261211b';
+const RAW_KEY = 'mito_db_v1__raw';   // 无法解析的旧数据留档，绝不覆盖
+let loadIssue = null;                // 读取异常信息 {reason, raw}
+const VERSION = '20261211c';
 
 const METRICS = {
   morning:{label:'体重（早）',unit:'斤',color:'blue',colorVar:'#90ACF4',dark:'#6B8BD9'},
@@ -52,9 +54,13 @@ function defaultDB(){
   };
 }
 function loadDB(){
+  let raw = null;
+  try{ raw = localStorage.getItem(DB_KEY); }catch(e){ return defaultDB(); }
+  if(!raw)return defaultDB();
+  let r = null;
+  try{ r = JSON.parse(raw); }catch(e){ markLoadIssue('JSON 解析失败', raw); return defaultDB(); }
+  if(!r || typeof r!=='object'){ markLoadIssue('内容不是有效对象', raw); return defaultDB(); }
   try{
-    let r = JSON.parse(localStorage.getItem(DB_KEY));
-    if(!r)return defaultDB();
     // 迁移：旧版单一体重 → 四种指标（归入体重早）
     if(r.weight && Array.isArray(r.weight.records) && !r.metrics){
       r.metrics = {
@@ -66,7 +72,7 @@ function loadDB(){
       delete r.weight;
       localStorage.setItem(DB_KEY, JSON.stringify(r));
     }
-    if(r.bubbles){
+    if(r.bubbles && Array.isArray(r.bubbles)){
       // 迁移：真空腹早期版本固化为固定 steps，导致「组数」失效、设置面板被隐藏。
       // 若仍是默认标准序列（无用户自定义图片/偏离），恢复为动态组数生成。
       r.bubbles.forEach(b=>{
@@ -78,11 +84,27 @@ function loadDB(){
       });
       localStorage.setItem(DB_KEY, JSON.stringify(r));
     }
-    if(r && r.bubbles && r.metrics)return r;
-  }catch(e){}
+  }catch(e){
+    markLoadIssue('迁移过程出错', raw);
+    return defaultDB();
+  }
+  if(r.bubbles && r.metrics)return r;
+  // 结构不完整：不静默丢弃，把原始内容留档后再用默认值
+  markLoadIssue('数据结构不完整（缺少 bubbles 或 metrics）', raw);
   return defaultDB();
 }
+// 记录读取异常，并把原始字符串另存一份，绝不覆盖丢失
+function markLoadIssue(reason, raw){
+  loadIssue = {reason:reason, raw:raw};
+  try{
+    if(raw && !localStorage.getItem(RAW_KEY)) localStorage.setItem(RAW_KEY, raw);
+  }catch(e){}
+}
 function saveDB(){localStorage.setItem(DB_KEY,JSON.stringify(db));}
+// 取原始留档（可能是无法解析的旧数据）
+function getRawBackup(){
+  try{ return localStorage.getItem(RAW_KEY) || (loadIssue && loadIssue.raw) || null; }catch(e){ return null; }
+}
 
 let db = loadDB();
 let currentMetric = 'morning';
@@ -583,7 +605,21 @@ function confirmAdd(){
 
 /* ---------- 数据备份：导出 / 导入 ---------- */
 function buildBackup(){
-  return {app:'mito',schema:1,version:VERSION,exportedAt:new Date().toISOString(),db:db};
+  const o={app:'mito',schema:1,version:VERSION,exportedAt:new Date().toISOString(),db:db};
+  const raw=getRawBackup();
+  if(raw){o.raw=raw;o.loadIssue=loadIssue?loadIssue.reason:null;}
+  return o;
+}
+// 读取异常时在备份卡片给出提示，并附「导出原始数据」
+function renderBackupWarning(){
+  const box=$('backup-warn');
+  if(!box)return;
+  const raw=getRawBackup();
+  if(!raw){box.classList.add('hidden');return;}
+  box.classList.remove('hidden');
+  box.innerHTML='<b>检测到一份读不出来的旧数据</b>（'+
+    escapeHtml((loadIssue&&loadIssue.reason)||'未知原因')+'，原样保留 '+raw.length+' 字符）。'+
+    '点「导出备份」会把它一起带上，发给开发者可修复。';
 }
 function openExport(){
   $('export-text').value=JSON.stringify(buildBackup());
@@ -735,3 +771,4 @@ function bind(){
 bind();
 renderMetricModule();
 renderBelt();
+renderBackupWarning();

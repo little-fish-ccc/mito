@@ -5,7 +5,7 @@
      这样 index.html 里 ?v= 一升，新版本立刻走网络重新缓存，旧缓存不干扰
    - 版本变更时清掉所有旧缓存
 */
-const VERSION = '20261211b';
+const VERSION = '20261211c';
 const CACHE = 'mito-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'manifest.json'];
 
