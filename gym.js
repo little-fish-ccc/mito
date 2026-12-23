@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261211h';
+const GYM_VERSION = '20261223a';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -108,6 +108,7 @@ let editingId = null;
 let editingKind = 'strength';
 let cmParts = [];
 let guideTimer = null, guideSteps = [], guideIdx = 0;
+let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {scope:'today',kind,i}
 
 function loadGym(){
   try{
@@ -217,10 +218,18 @@ function renderPlans(){
         '<div class="empty small">'+note+'</div></div>';
     }
     const body = parts.map(g => {
-      const list = pkg[g[0]];
+      const kind = g[0], list = pkg[kind];
       return '<div class="pl-group"><div class="pl-gname">'+g[1]+'</div>'+
-        list.map(x=>'<div class="pl-item"><span class="pl-name">'+esc(x.name)+'</span>'+
-          '<span class="pl-meta">'+esc([x.weight, x.sets?x.sets+'组':'', x.reps?'× '+x.reps:''].filter(Boolean).join(' · ')||'')+'</span></div>').join('')+
+        list.map((x, i) =>
+          '<div class="pl-item" data-which="'+which+'" data-kind="'+kind+'" data-i="'+i+'">'+
+            '<span class="pl-name pl-link">'+esc(x.name)+'</span>'+
+            '<span class="pl-meta">'+esc(itemMeta(x))+'</span>'+
+            '<span class="pl-ops">'+
+              '<button type="button" class="op-btn" data-op="rand" title="随机换一个">换</button>'+
+              '<button type="button" class="op-btn" data-op="swap" title="按名称搜索替换">搜</button>'+
+              '<button type="button" class="op-btn del" data-op="del" title="删除">✕</button>'+
+            '</span>'+
+          '</div>').join('')+
         '</div>';
     }).join('');
     return '<div class="plan-card"><div class="plan-head">'+title+'</div>'+body+
@@ -231,6 +240,17 @@ function renderPlans(){
     mk('方案 B · 基础库', '没有匹配的内容，换几个部位试试', plans.B, 'B')+
     '</div>';
   box.querySelectorAll('.pick-btn').forEach(b=>b.onclick=()=>applyPlan(b.dataset.which));
+  box.querySelectorAll('.pl-item').forEach(el=>{
+    const which = el.dataset.which, kind = el.dataset.kind, i = Number(el.dataset.i);
+    const nm = el.querySelector('.pl-name');
+    if(nm) nm.onclick = ()=>openPlanDetail(which, kind, i);
+    const rand = el.querySelector('[data-op="rand"]');
+    if(rand) rand.onclick = (e)=>{ e.stopPropagation(); planRand(which, kind, i); };
+    const sw = el.querySelector('[data-op="swap"]');
+    if(sw) sw.onclick = (e)=>{ e.stopPropagation(); openSwap({scope:'plan', which, kind, i}); };
+    const dl = el.querySelector('[data-op="del"]');
+    if(dl) dl.onclick = (e)=>{ e.stopPropagation(); planDel(which, kind, i); };
+  });
 }
 
 function applyPlan(which){
@@ -238,28 +258,11 @@ function applyPlan(which){
   if(!src){ toast('这套还没有内容'); return; }
   const any = ['warm','strength','cardio','stretch'].some(k => src[k] && src[k].length);
   if(!any){ toast('这套还没有内容'); return; }
-  const mapItems = (list, kind) => (list||[]).map(x=>({
-    key: (which==='A'?'c:':'b:')+x.id,
-    refId: x.id,
-    name: x.name,
-    src: which,
-    kind: kind,
-    done: false
-  }));
-  const strength = (src.strength||[]).map(x=>({
-    key: (which==='A'?'c:':'b:')+x.id,
-    refId: x.id,
-    name: x.name,
-    weight: x.weight || '',
-    sets: x.sets || '',
-    reps: x.reps || '',
-    src: which,
-    kind: 'strength',
-    done: false
-  }));
-  const warm = mapItems(src.warm, 'warm');
-  const stretch = mapItems(src.stretch, 'stretch');
-  const cardio = (src.cardio||[]).map(x=>({key:'b:'+x.id, refId:x.id, name:x.name, minutes:20, kind:'cardio', done:false}));
+  const mk = (kind, x) => makeTodayItem(kind, x, x.__src || (kind==='cardio' ? 'B' : which));
+  const warm = (src.warm||[]).map(x=>mk('warm', x));
+  const strength = (src.strength||[]).map(x=>mk('strength', x));
+  const cardio = (src.cardio||[]).map(x=>makeTodayItem('cardio', x, 'B'));
+  const stretch = (src.stretch||[]).map(x=>mk('stretch', x));
   const keepCourse = (gym.plan.date === todayStr()) ? (gym.plan.course||[]) : [];
   gym.plan = { date: todayStr(), warm, strength, cardio, course: keepCourse, stretch };
   saveGym();
@@ -267,6 +270,171 @@ function applyPlan(which){
   toast('已生成今日训练');
   const el = $('today-plan');
   if(el && el.scrollIntoView) try{ el.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
+}
+
+/* ============ 动作池 · 换 / 搜 / 删 / 看详情 ============ */
+function itemMeta(x){
+  return [x && x.weight, x && x.sets ? x.sets+'组' : '', x && x.reps ? '× '+x.reps : ''].filter(Boolean).join(' · ');
+}
+
+/* 某一类（warm/strength/cardio/stretch）可以换到的全部动作：基础库 + 我的库 */
+function poolFor(kind){
+  const B = (arr)=>arr.map(x=>({item:x, src:'B'}));
+  const A = (arr)=>arr.map(x=>({item:x, src:'A'}));
+  if(kind==='warm') return B(WARM_BASE).concat(A(gym.customWarm));
+  if(kind==='stretch') return B(STRETCH_BASE).concat(A(gym.customStretch));
+  if(kind==='cardio') return B(BASE.filter(x=>x.type==='cardio'));
+  return B(BASE.filter(x=>x.type==='strength')).concat(A(gym.custom));
+}
+
+/* 今日训练里的单个条目 */
+function makeTodayItem(kind, item, src){
+  const it = { key:(src==='A'?'c:':'b:')+item.id, refId:item.id, name:item.name,
+               src:src, kind:kind, done:false };
+  if(kind==='strength'){ it.weight = item.weight || ''; it.sets = item.sets || ''; it.reps = item.reps || ''; }
+  if(kind==='cardio') it.minutes = 20;
+  return it;
+}
+
+/* 随机挑一个：避开列表里已有的动作，优先贴合当天选的部位 */
+function randReplace(kind, excludeIds){
+  let pool = poolFor(kind).filter(p => excludeIds.indexOf(p.item.id) < 0);
+  if(!pool.length) return null;
+  if(selectedParts.length){
+    const m = pool.filter(p => matchParts(p.item.part||[], selectedParts));
+    if(m.length) pool = m;
+  }
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+
+/* 找详情用的原动作 */
+function openDetailById(kind, id, src){
+  if(src === 'A'){
+    const x = customListByKind(kind).find(a=>a.id===id);
+    if(x) openCustomDetail(x, kind); else toast('「我的库」里没有这个动作了');
+  }else{
+    if(actById(id)) openActDetail(id); else toast('「基础库」里没有这个动作了');
+  }
+}
+
+function openCustomDetail(x, kind){
+  const label = kind==='warm' ? '热身' : (kind==='stretch' ? '拉伸' : '力量');
+  const meta = itemMeta(x);
+  const doList = (x.notesDo||[]).filter(Boolean);
+  const avoidList = (x.notesAvoid||[]).filter(Boolean);
+  $('act-body').innerHTML =
+    '<div class="ad-name">'+esc(x.name||'未命名')+'<span class="act-type">自建 · '+label+'</span></div>'+
+    tagsHtml(x.part, x.muscles)+
+    (meta ? '<div class="ad-desc">'+esc(meta)+'</div>' : '')+
+    (doList.length ? '<div class="ad-cues"><b>注意</b><ul>'+doList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
+    (avoidList.length ? '<div class="ad-cues"><b>避免</b><ul>'+avoidList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
+    (x.guide && x.guide.steps && x.guide.steps.length
+      ? '<div class="ad-note">含跟练指引 '+x.guide.steps.length+' 步</div>' : '')+
+    '<div class="ad-note">自建动作可以在「我的库」里编辑</div>';
+  $('act-modal').classList.remove('hidden');
+}
+
+/* --- 方案（两套方案）里的条目 --- */
+function openPlanDetail(which, kind, i){
+  const arr = plans && plans[which] && plans[which][kind];
+  const it = arr && arr[i];
+  if(!it) return;
+  openDetailById(kind, it.id, it.__src || which);
+}
+function planRand(which, kind, i){
+  const arr = plans && plans[which] && plans[which][kind];
+  const cur = arr && arr[i];
+  if(!cur) return;
+  const pick = randReplace(kind, arr.map(x=>x.id));
+  if(!pick){ toast('没有可以换的动作了'); return; }
+  arr[i] = Object.assign({}, pick.item, {__src: pick.src});
+  renderPlans();
+  toast('已换成「'+pick.item.name+'」');
+}
+function planDel(which, kind, i){
+  const arr = plans && plans[which] && plans[which][kind];
+  const cur = arr && arr[i];
+  if(!cur) return;
+  if(!confirm('从方案里删掉「'+cur.name+'」？')) return;
+  arr.splice(i,1);
+  renderPlans();
+  toast('已删掉「'+cur.name+'」');
+}
+
+/* --- 今日训练里的条目 --- */
+function openTodayDetail(kind, i){
+  const arr = gym.plan[kind], it = arr && arr[i];
+  if(!it) return;
+  const id = it.refId || String(it.key||'').replace(/^[cb]:/,'');
+  openDetailById(kind, id, it.src || 'B');
+}
+function todayRand(kind, i){
+  const arr = gym.plan[kind], cur = arr && arr[i];
+  if(!cur) return;
+  const exclude = arr.map(x => x.refId || String(x.key||'').replace(/^[cb]:/,''));
+  const pick = randReplace(kind, exclude);
+  if(!pick){ toast('没有可以换的动作了'); return; }
+  arr[i] = makeTodayItem(kind, pick.item, pick.src);
+  saveGym(); renderToday();
+  toast('已换成「'+pick.item.name+'」');
+}
+function todayDel(kind, i){
+  const arr = gym.plan[kind], cur = arr && arr[i];
+  if(!cur) return;
+  if(!confirm('删掉「'+cur.name+'」？')) return;
+  arr.splice(i,1);
+  saveGym(); renderToday();
+  toast('已删掉「'+cur.name+'」');
+}
+
+/* --- 搜索替换弹窗 --- */
+function openSwap(ctx){
+  swapCtx = ctx;
+  const inp = $('swap-search');
+  if(inp) inp.value = '';
+  renderSwapList('');
+  $('swap-modal').classList.remove('hidden');
+  if(inp && inp.focus) try{ inp.focus(); }catch(e){}
+}
+function closeSwap(){
+  swapCtx = null;
+  $('swap-modal').classList.add('hidden');
+}
+function renderSwapList(q){
+  const box = $('swap-list');
+  if(!box) return;
+  if(!swapCtx){ box.innerHTML = ''; return; }
+  const all = poolFor(swapCtx.kind);
+  const kw = String(q||'').trim().toLowerCase();
+  const list = kw ? all.filter(p => {
+    const hay = ((p.item.name||'')+' '+(p.item.part||[]).join(' ')+' '+(p.item.muscles||'')).toLowerCase();
+    return hay.indexOf(kw) >= 0;
+  }) : all;
+  if(!list.length){ box.innerHTML = '<div class="empty small">没搜到，换个词试试</div>'; return; }
+  box.innerHTML = list.map((p, idx) =>
+    '<button type="button" class="swap-row" data-k="'+idx+'">'+
+      '<span class="swap-name">'+esc(p.item.name)+'</span>'+
+      '<span class="swap-src'+(p.src==='A'?' mine':'')+'">'+(p.src==='A'?'自建':'基础')+'</span>'+
+    '</button>').join('');
+  box.querySelectorAll('.swap-row').forEach(b=>{
+    b.onclick = ()=>{ const p = list[Number(b.dataset.k)]; if(p) applySwap(p); };
+  });
+}
+function applySwap(pick){
+  const ctx = swapCtx; if(!ctx || !pick) return;
+  if(ctx.scope === 'plan'){
+    const arr = plans && plans[ctx.which] && plans[ctx.which][ctx.kind];
+    if(arr && arr[ctx.i]) arr[ctx.i] = Object.assign({}, pick.item, {__src: pick.src});
+    renderPlans();
+  }else{
+    const arr = gym.plan[ctx.kind];
+    if(arr && arr[ctx.i]){
+      arr[ctx.i] = makeTodayItem(ctx.kind, pick.item, pick.src);
+      saveGym(); renderToday();
+    }
+  }
+  closeSwap();
+  toast('已换成「'+pick.item.name+'」');
 }
 
 /* ============ 今日训练渲染 ============ */
@@ -292,49 +460,22 @@ function renderToday(){
   }
   const html = [];
 
-  // 通用条目：热身 / 拉伸
-  const itemRow = (kind, it, i) => {
-    const guide = findGuide(it);
-    const sub = (it.src==='A' ? '自建' : '基础');
-    return '<div class="plan-item'+(it.done?' done':'')+'" data-kind="'+kind+'" data-i="'+i+'">'+
-      '<button class="pi-chk" type="button">✓</button>'+
-      '<div class="pi-main"><div class="pi-name">'+esc(it.name)+
-        '<span class="pi-src">'+sub+'</span></div>'+
-        '<div class="pi-sub">'+esc(sub)+'</div></div>'+
-      (guide?'<button class="pi-guide" type="button">▶ 指引</button>':'')+
-      '</div>';
-  };
-
   // 热身
   html.push('<div class="plan-sec"><div class="ps-title">🔥 热身</div>');
   if(!p.warm || !p.warm.length) html.push('<div class="empty small">今天还没有安排</div>');
-  else p.warm.forEach((it,i)=>html.push(itemRow('warm', it, i)));
+  else p.warm.forEach((it,i)=>html.push(todayRow('warm', it, i)));
   html.push('</div>');
 
   // 力量
   html.push('<div class="plan-sec"><div class="ps-title">🏋️ 力量</div>');
   if(!p.strength || !p.strength.length) html.push('<div class="empty small">今天还没有安排</div>');
-  else p.strength.forEach((it,i)=>{
-    const guide = findGuide(it);
-    html.push('<div class="plan-item'+(it.done?' done':'')+'" data-kind="strength" data-i="'+i+'">'+
-      '<button class="pi-chk" type="button">✓</button>'+
-      '<div class="pi-main"><div class="pi-name">'+esc(it.name)+
-        '<span class="pi-src">'+(it.src==='A'?'自建':'基础')+'</span></div>'+
-        '<div class="pi-sub">'+esc([it.weight, it.sets?it.sets+'组':'', it.reps?'× '+it.reps:''].filter(Boolean).join(' · ')||'—')+'</div></div>'+
-      (guide?'<button class="pi-guide" type="button">▶ 指引</button>':'')+
-      '</div>');
-  });
+  else p.strength.forEach((it,i)=>html.push(todayRow('strength', it, i)));
   html.push('</div>');
 
   // 有氧
   html.push('<div class="plan-sec"><div class="ps-title">🏃 有氧</div>');
   if(!p.cardio || !p.cardio.length) html.push('<div class="empty small">今天还没有安排</div>');
-  else p.cardio.forEach((it,i)=>{
-    html.push('<div class="plan-item'+(it.done?' done':'')+'" data-kind="cardio" data-i="'+i+'">'+
-      '<button class="pi-chk" type="button">✓</button>'+
-      '<div class="pi-main"><div class="pi-name">'+esc(it.name)+'</div>'+
-        '<div class="pi-sub">'+esc(it.minutes||20)+' 分钟</div></div></div>');
-  });
+  else p.cardio.forEach((it,i)=>html.push(todayRow('cardio', it, i)));
   html.push('</div>');
 
   // 课程
@@ -356,7 +497,7 @@ function renderToday(){
   // 拉伸
   html.push('<div class="plan-sec"><div class="ps-title">🧘 拉伸</div>');
   if(!p.stretch || !p.stretch.length) html.push('<div class="empty small">今天还没有安排</div>');
-  else p.stretch.forEach((it,i)=>html.push(itemRow('stretch', it, i)));
+  else p.stretch.forEach((it,i)=>html.push(todayRow('stretch', it, i)));
   html.push('</div>');
 
   box.innerHTML = html.join('');
@@ -369,6 +510,14 @@ function renderToday(){
       const arr = gym.plan[kind]; if(!arr || !arr[i]) return;
       arr[i].done = !arr[i].done; saveGym(); renderToday();
     };
+    const nm = el.querySelector('.pi-name');
+    if(nm && kind !== 'course') nm.onclick = ()=>openTodayDetail(kind, i);
+    const rnd = el.querySelector('[data-op="rand"]');
+    if(rnd) rnd.onclick = (e)=>{ e.stopPropagation(); todayRand(kind, i); };
+    const swp = el.querySelector('[data-op="swap"]');
+    if(swp) swp.onclick = (e)=>{ e.stopPropagation(); openSwap({scope:'today', kind, i}); };
+    const dl = el.querySelector('[data-op="del"]');
+    if(dl) dl.onclick = (e)=>{ e.stopPropagation(); todayDel(kind, i); };
     const gd = el.querySelector('.pi-guide');
     if(gd) gd.onclick = ()=>{
       const arr = gym.plan[kind] || [];
@@ -389,6 +538,32 @@ function renderToday(){
     gym.plan.date = gym.plan.date || todayStr();
     saveGym(); renderToday();
   };
+}
+
+/* 今日训练单行：点名称看详情，右侧 换 / 搜 / ✕ */
+function todayRow(kind, it, i){
+  const guide = findGuide(it);
+  const src = it.src || 'B';
+  const sub = src==='A' ? '自建' : '基础';
+  const withSrc = (kind==='warm' || kind==='strength' || kind==='stretch');
+  const meta = kind==='strength' ? (itemMeta(it) || '—')
+    : (kind==='cardio' ? ((it.minutes||20)+' 分钟') : sub);
+  return '<div class="plan-item'+(it.done?' done':'')+'" data-kind="'+kind+'" data-i="'+i+'">'+
+    '<button class="pi-chk" type="button">✓</button>'+
+    '<div class="pi-main">'+
+      '<div class="pi-name pi-link">'+esc(it.name)+
+        (withSrc?'<span class="pi-src">'+sub+'</span>':'')+'</div>'+
+      '<div class="pi-sub-row">'+
+        '<span class="pi-sub">'+esc(meta)+'</span>'+
+        '<span class="pi-ops">'+
+          '<button type="button" class="op-btn" data-op="rand" title="随机换一个">换</button>'+
+          '<button type="button" class="op-btn" data-op="swap" title="按名称搜索替换">搜</button>'+
+          '<button type="button" class="op-btn del" data-op="del" title="删除">✕</button>'+
+        '</span>'+
+      '</div>'+
+    '</div>'+
+    (guide?'<button class="pi-guide" type="button">▶ 指引</button>':'')+
+    '</div>';
 }
 
 /* ============ 基础动作库（力量 / 有氧 / 热身 / 拉伸）============ */
@@ -620,6 +795,9 @@ function bindGym(){
   $('cm-save').onclick = saveCustom;
   $('act-close').onclick = ()=>$('act-modal').classList.add('hidden');
   $('act-modal').addEventListener('click', e=>{ if(e.target.id==='act-modal') $('act-modal').classList.add('hidden'); });
+  $('swap-cancel').onclick = closeSwap;
+  $('swap-modal').addEventListener('click', e=>{ if(e.target.id==='swap-modal') closeSwap(); });
+  $('swap-search').addEventListener('input', e=>renderSwapList(e.target.value));
   $('guide-close').onclick = (e)=>{ e.stopPropagation(); closeGuide(); };
   $('guide-overlay').onclick = ()=>{ guideIdx++; showGuide(); };
 }
