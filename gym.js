@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261211g';
+const GYM_VERSION = '20261211h';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -17,129 +17,77 @@ function toast(msg){
 const PARTS = ['胸','背','腿','肩','手臂','核心','全身','有氧'];
 
 /* ============ 基础动作库 ============ */
-const SVG = {
-  bench:'<svg viewBox="0 0 120 80" class="act-svg"><rect x="16" y="54" width="88" height="6" rx="3" fill="#E8EEFD"/><circle cx="42" cy="44" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M49 46h26" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M34 30h56" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="30" r="4" fill="#3E3A36"/><circle cx="90" cy="30" r="4" fill="#3E3A36"/></svg>',
-  dumbbell:'<svg viewBox="0 0 120 80" class="act-svg"><rect x="16" y="54" width="88" height="6" rx="3" fill="#E8EEFD"/><circle cx="42" cy="44" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M49 46h26" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><rect x="30" y="28" width="8" height="12" rx="2" fill="#3E3A36"/><rect x="86" y="28" width="8" height="12" rx="2" fill="#3E3A36"/></svg>',
-  incline:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M20 62 L88 42" stroke="#E8EEFD" stroke-width="10" stroke-linecap="round"/><circle cx="52" cy="42" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M58 44l18 12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M38 26h44" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="26" r="4" fill="#3E3A36"/><circle cx="82" cy="26" r="4" fill="#3E3A36"/></svg>',
-  pushup:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M16 62h88" stroke="#EDE7DE" stroke-width="3"/><circle cx="34" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M41 44l46 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M44 54l-6 10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  pullup:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M18 16h84" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="36" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 43v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M44 18l14 8M76 18L62 26" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  latpull:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M18 14h84" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><path d="M60 14v22" stroke="#E8EEFD" stroke-width="3"/><circle cx="60" cy="46" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 53v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M38 22h44" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  row:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="34" cy="34" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M41 40l30 12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M46 60h44" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="60" r="4" fill="#3E3A36"/><circle cx="90" cy="60" r="4" fill="#3E3A36"/></svg>',
-  seatedrow:'<svg viewBox="0 0 120 80" class="act-svg"><rect x="20" y="56" width="44" height="6" rx="3" fill="#E8EEFD"/><circle cx="44" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M44 47v10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M52 42h22" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M74 34v18" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/></svg>',
-  dbrow:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="36" cy="32" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M43 38l28 10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 52v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><rect x="53" y="64" width="10" height="8" rx="2" fill="#3E3A36"/></svg>',
-  squat:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M14 66h92" stroke="#EDE7DE" stroke-width="2"/><circle cx="52" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M52 35l-6 16 16 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M38 20h44" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="38" cy="20" r="4" fill="#3E3A36"/><circle cx="82" cy="20" r="4" fill="#3E3A36"/></svg>',
-  legpress:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M26 62 L74 22" stroke="#E8EEFD" stroke-width="9" stroke-linecap="round"/><circle cx="42" cy="44" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M50 42l20-16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  rdl:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="48" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M48 35v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M48 40l18 16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M30 58h44" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="58" r="4" fill="#3E3A36"/><circle cx="74" cy="58" r="4" fill="#3E3A36"/></svg>',
-  legcurl:'<svg viewBox="0 0 120 80" class="act-svg"><rect x="22" y="48" width="70" height="6" rx="3" fill="#E8EEFD"/><circle cx="40" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M40 47h36" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M76 47l-8-14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  splitsquat:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M16 66h88" stroke="#EDE7DE" stroke-width="2"/><circle cx="54" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M54 37l-14 16M54 37l20 10 6 12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round" fill="none"/></svg>',
-  shoulderpress:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="46" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 53v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M40 22l16 14M80 22L64 36" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><rect x="35" y="14" width="10" height="10" rx="2" fill="#3E3A36"/><rect x="75" y="14" width="10" height="10" rx="2" fill="#3E3A36"/></svg>',
-  lateral:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 47v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 50L28 50M60 50l32 0" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><rect x="20" y="45" width="10" height="10" rx="2" fill="#3E3A36"/><rect x="90" y="45" width="10" height="10" rx="2" fill="#3E3A36"/></svg>',
-  facepull:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="34" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M34 47v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M44 36h30" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M84 26v28" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/><circle cx="84" cy="40" r="5" fill="none" stroke="#3E3A36" stroke-width="2"/></svg>',
-  curl:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="46" cy="34" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M46 41v16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M46 48l14-14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><rect x="56" y="22" width="10" height="10" rx="2" fill="#3E3A36"/></svg>',
-  pushdown:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M92 12v52" stroke="#EDE7DE" stroke-width="4"/><circle cx="40" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M40 37v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M48 48h32" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M80 48l12-12" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/></svg>',
-  plank:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M16 62h88" stroke="#EDE7DE" stroke-width="3"/><circle cx="32" cy="42" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M39 46l52 4" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M44 52l-8 10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  crunch:'<svg viewBox="0 0 120 80" class="act-svg"><rect x="24" y="58" width="72" height="6" rx="3" fill="#E8EEFD"/><circle cx="42" cy="40" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M48 46l26 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M72 50l-10 4" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  twist:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M16 62h88" stroke="#EDE7DE" stroke-width="2"/><circle cx="60" cy="34" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 41v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M46 46h28" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><circle cx="46" cy="46" r="5" fill="#3E3A36"/></svg>',
-  treadmill:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M18 56h70" stroke="#E8EEFD" stroke-width="8" stroke-linecap="round"/><path d="M88 56V22" stroke="#EDE7DE" stroke-width="4"/><circle cx="44" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M44 37l-8 12M44 37l14 10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  elliptical:'<svg viewBox="0 0 120 80" class="act-svg"><ellipse cx="60" cy="56" rx="26" ry="10" fill="none" stroke="#E8EEFD" stroke-width="4"/><circle cx="60" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 37v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M52 44l-12 8M68 44l12 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  bike:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="40" cy="54" r="14" fill="none" stroke="#E8EEFD" stroke-width="4"/><circle cx="34" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M34 37l10 14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 30h18" stroke="#3E3A36" stroke-width="3" stroke-linecap="round"/></svg>',
-  rower:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M18 58h84" stroke="#E8EEFD" stroke-width="7" stroke-linecap="round"/><circle cx="46" cy="32" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M46 39l-10 14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M56 40h26" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  jumpingjack:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="26" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 33v16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 38L34 20M60 38l26-18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 49l-16 16M60 49l16 16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  jumprope:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 35v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 44l-14 12M60 44l14 12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M30 30q30 40 60 0" fill="none" stroke="#F9B2AC" stroke-width="3" stroke-linecap="round"/></svg>',
-  /* 热身 */
-  highknee:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="56" cy="24" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M56 31v16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M56 38l-16 6M56 38l16 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M56 47l-16-4M56 47l14 14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  armcircle:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 37v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 42L28 30M60 42l32-12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M22 20a46 46 0 0 1 18-12" fill="none" stroke="#F9B2AC" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  shoulderroll:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 37v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M46 42q14 8 28 0" fill="none" stroke="#F9B2AC" stroke-width="2.5"/><path d="M90 34a18 18 0 1 1-8-16" fill="none" stroke="#6B8BD9" stroke-width="2.5" stroke-linecap="round"/><path d="M84 14l6 4-5 5" fill="none" stroke="#6B8BD9" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  hipcircle:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="26" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 33v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M60 51v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="52" rx="24" ry="7" fill="none" stroke="#F9B2AC" stroke-width="2.5"/></svg>',
-  catcow:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M18 62h84" stroke="#EDE7DE" stroke-width="2"/><circle cx="34" cy="42" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M41 46q26-12 46 2" fill="none" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M48 48v14M82 50v12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  lungewalk:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="52" cy="26" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M52 33v16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M52 49l-16 14M52 49l18 10 4 6" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  torsotwist:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="60" cy="26" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M60 33v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M44 40q16 8 32 0" fill="none" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M84 26a26 26 0 1 1-6-14" fill="none" stroke="#F9B2AC" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  airsquat:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M14 66h92" stroke="#EDE7DE" stroke-width="2"/><circle cx="54" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M54 37l-6 16 16 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M54 40l14-10" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  bandrot:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="46" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M46 35v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M46 42l20 4" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M66 46q14 6 22-4" fill="none" stroke="#F9B2AC" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  /* 拉伸 */
-  chestdoor:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M92 14v52" stroke="#EDE7DE" stroke-width="5"/><circle cx="48" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M48 35v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M48 42l30-6" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M78 36l14 6" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  latstretch:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="52" cy="34" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M52 41v16" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M52 46l26-20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M80 26l8-8" stroke="#F9B2AC" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  hamstretch:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M14 66h92" stroke="#EDE7DE" stroke-width="2"/><path d="M52 40q22 10 28 20" fill="none" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="36" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M48 46v20M80 60v6" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  quadstretch:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="58" cy="24" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M58 31v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 51l-6 14M58 51l4 14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 51l22 4" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  glutestretch:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M14 62h92" stroke="#EDE7DE" stroke-width="2"/><circle cx="50" cy="32" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M50 39v14" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M50 45l22 8M50 45l-14 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  calfstretch:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M92 12v56" stroke="#EDE7DE" stroke-width="5"/><circle cx="48" cy="24" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M48 31l18 20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M66 51l20 4" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M48 31l-16 12" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  tricepstretch:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="58" cy="34" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M58 41v18" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 44l-4-22" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M52 20l14 6" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  crossshoulder:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="56" cy="28" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M56 35v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M56 42h30" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M92 42l-8-8M92 42l-8 8" stroke="#6B8BD9" stroke-width="2.5" stroke-linecap="round"/></svg>',
-  childpose:'<svg viewBox="0 0 120 80" class="act-svg"><path d="M14 64h92" stroke="#EDE7DE" stroke-width="2"/><circle cx="32" cy="44" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M39 48q28-14 46 4" fill="none" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M40 50l-12 8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/></svg>',
-  neckstretch:'<svg viewBox="0 0 120 80" class="act-svg"><circle cx="58" cy="30" r="7" fill="none" stroke="#6B8BD9" stroke-width="3"/><path d="M58 37v20" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M58 44l-6-8" stroke="#6B8BD9" stroke-width="3" stroke-linecap="round"/><path d="M74 22a14 14 0 0 1 6 14" fill="none" stroke="#F9B2AC" stroke-width="2.5" stroke-linecap="round"/></svg>'
-};
-
 const BASE = [
   /* 胸 */
-  {id:'b_bench',name:'杠铃卧推',part:['胸'],muscles:'胸大肌、三角肌前束、肱三头肌',type:'strength',desc:'练胸最经典的复合动作。',cues:['肩胛后缩下沉，背部贴紧凳面','脚踩实地面，腰部留一手掌空隙','下放到胸口中线，控制节奏'],svg:SVG.bench},
-  {id:'b_db_bench',name:'哑铃卧推',part:['胸'],muscles:'胸大肌、三角肌前束、肱三头肌',type:'strength',desc:'活动幅度更大的卧推变式，左右更均衡。',cues:['两只哑铃下放保持在一条线','下放到肘部略低于身体','推起时不要锁死肘关节'],svg:SVG.dumbbell},
-  {id:'b_incline',name:'上斜哑铃卧推',part:['胸'],muscles:'上胸、三角肌前束',type:'strength',desc:'练上胸的首选。',cues:['凳面角度 30°~45° 为宜','哑铃略收向内，顶峰稍停'],svg:SVG.incline},
-  {id:'b_pushup',name:'俯卧撑',part:['胸','手臂'],muscles:'胸大肌、肱三头肌、核心',type:'strength',desc:'徒手练胸，随时可做。',cues:['身体呈一条直线，别塌腰','胸口贴近地面再推起'],svg:SVG.pushup},
-  {id:'b_fly',name:'哑铃飞鸟',part:['胸'],muscles:'胸大肌',type:'strength',desc:'孤立胸口，找回泵感。',cues:['手肘微屈固定角度','像抱树一样画弧','下放有牵拉感即可，不必碰到'],svg:SVG.dumbbell},
+  {id:'b_bench',name:'杠铃卧推',part:['胸'],muscles:'胸大肌、三角肌前束、肱三头肌',type:'strength',desc:'练胸最经典的复合动作。',cues:['肩胛后缩下沉，背部贴紧凳面','脚踩实地面，腰部留一手掌空隙','下放到胸口中线，控制节奏']},
+  {id:'b_db_bench',name:'哑铃卧推',part:['胸'],muscles:'胸大肌、三角肌前束、肱三头肌',type:'strength',desc:'活动幅度更大的卧推变式，左右更均衡。',cues:['两只哑铃下放保持在一条线','下放到肘部略低于身体','推起时不要锁死肘关节']},
+  {id:'b_incline',name:'上斜哑铃卧推',part:['胸'],muscles:'上胸、三角肌前束',type:'strength',desc:'练上胸的首选。',cues:['凳面角度 30°~45° 为宜','哑铃略收向内，顶峰稍停']},
+  {id:'b_pushup',name:'俯卧撑',part:['胸','手臂'],muscles:'胸大肌、肱三头肌、核心',type:'strength',desc:'徒手练胸，随时可做。',cues:['身体呈一条直线，别塌腰','胸口贴近地面再推起']},
+  {id:'b_fly',name:'哑铃飞鸟',part:['胸'],muscles:'胸大肌',type:'strength',desc:'孤立胸口，找回泵感。',cues:['手肘微屈固定角度','像抱树一样画弧','下放有牵拉感即可，不必碰到']},
 
   /* 背 */
-  {id:'b_pullup',name:'引体向上',part:['背'],muscles:'背阔肌、大圆肌、肱二头肌',type:'strength',desc:'练背之王，能做几个做几个。',cues:['先沉肩再拉，用背发力','下巴过杠即可，下放要慢'],svg:SVG.pullup},
-  {id:'b_latpull',name:'高位下拉',part:['背'],muscles:'背阔肌、大圆肌',type:'strength',desc:'引体的器械替代，控制重量。',cues:['握距略宽于肩','拉向锁骨方向，胸口上挺','下放回位时让背充分拉伸'],svg:SVG.latpull},
-  {id:'b_row',name:'杠铃划船',part:['背'],muscles:'背阔肌、菱形肌、斜方肌',type:'strength',desc:'练背厚度。',cues:['髋铰链俯身约 45°，背部挺直','拉到下腹附近，肘向后走'],svg:SVG.row},
-  {id:'b_seated_row',name:'坐姿划船',part:['背'],muscles:'背阔肌、菱形肌、肱二头肌',type:'strength',desc:'稳定的水平划船动作。',cues:['膝微屈，躯干保持直立','先收肩胛再拉手，别靠身体后仰'],svg:SVG.seatedrow},
-  {id:'b_db_row',name:'单臂哑铃划船',part:['背'],muscles:'背阔肌、菱形肌',type:'strength',desc:'单手练背，找背的发力感。',cues:['一腿跪凳，另一脚撑地','拉到腰侧，想象用肘找腰'],svg:SVG.dbrow},
+  {id:'b_pullup',name:'引体向上',part:['背'],muscles:'背阔肌、大圆肌、肱二头肌',type:'strength',desc:'练背之王，能做几个做几个。',cues:['先沉肩再拉，用背发力','下巴过杠即可，下放要慢']},
+  {id:'b_latpull',name:'高位下拉',part:['背'],muscles:'背阔肌、大圆肌',type:'strength',desc:'引体的器械替代，控制重量。',cues:['握距略宽于肩','拉向锁骨方向，胸口上挺','下放回位时让背充分拉伸']},
+  {id:'b_row',name:'杠铃划船',part:['背'],muscles:'背阔肌、菱形肌、斜方肌',type:'strength',desc:'练背厚度。',cues:['髋铰链俯身约 45°，背部挺直','拉到下腹附近，肘向后走']},
+  {id:'b_seated_row',name:'坐姿划船',part:['背'],muscles:'背阔肌、菱形肌、肱二头肌',type:'strength',desc:'稳定的水平划船动作。',cues:['膝微屈，躯干保持直立','先收肩胛再拉手，别靠身体后仰']},
+  {id:'b_db_row',name:'单臂哑铃划船',part:['背'],muscles:'背阔肌、菱形肌',type:'strength',desc:'单手练背，找背的发力感。',cues:['一腿跪凳，另一脚撑地','拉到腰侧，想象用肘找腰']},
 
   /* 腿 */
-  {id:'b_squat',name:'杠铃深蹲',part:['腿'],muscles:'股四头肌、臀大肌、核心',type:'strength',desc:'下肢王牌复合动作。',cues:['脚与肩同宽，脚尖微外八','膝盖跟随脚尖方向','下蹲至大腿与地面平行'],svg:SVG.squat},
-  {id:'b_legpress',name:'腿举',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'安全的练腿器械。',cues:['脚掌踩实踏板，膝盖不要内扣','下放至 90°，别让腰离开靠垫'],svg:SVG.legpress},
-  {id:'b_rdl',name:'罗马尼亚硬拉',part:['腿','背'],muscles:'腘绳肌、臀大肌、竖脊肌',type:'strength',desc:'练臀腿后链。',cues:['膝微屈，屈髋向后坐','杠铃贴着大腿下滑','感到大腿后侧拉伸即可起身'],svg:SVG.rdl},
-  {id:'b_legcurl',name:'腿弯举',part:['腿'],muscles:'腘绳肌',type:'strength',desc:'孤立大腿后侧。',cues:['臀部贴紧垫子，别借力','动作慢，顶峰停一秒'],svg:SVG.legcurl},
-  {id:'b_split_squat',name:'保加利亚分腿蹲',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'单腿练花瓣，稳定性要求高。',cues:['前腿膝盖不要内扣','重心放在前脚，后脚只是支撑'],svg:SVG.splitsquat},
+  {id:'b_squat',name:'杠铃深蹲',part:['腿'],muscles:'股四头肌、臀大肌、核心',type:'strength',desc:'下肢王牌复合动作。',cues:['脚与肩同宽，脚尖微外八','膝盖跟随脚尖方向','下蹲至大腿与地面平行']},
+  {id:'b_legpress',name:'腿举',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'安全的练腿器械。',cues:['脚掌踩实踏板，膝盖不要内扣','下放至 90°，别让腰离开靠垫']},
+  {id:'b_rdl',name:'罗马尼亚硬拉',part:['腿','背'],muscles:'腘绳肌、臀大肌、竖脊肌',type:'strength',desc:'练臀腿后链。',cues:['膝微屈，屈髋向后坐','杠铃贴着大腿下滑','感到大腿后侧拉伸即可起身']},
+  {id:'b_legcurl',name:'腿弯举',part:['腿'],muscles:'腘绳肌',type:'strength',desc:'孤立大腿后侧。',cues:['臀部贴紧垫子，别借力','动作慢，顶峰停一秒']},
+  {id:'b_split_squat',name:'保加利亚分腿蹲',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'单腿练花瓣，稳定性要求高。',cues:['前腿膝盖不要内扣','重心放在前脚，后脚只是支撑']},
 
   /* 肩 */
-  {id:'b_shoulder_press',name:'哑铃肩推',part:['肩'],muscles:'三角肌前束、三角肌中束、肱三头肌',type:'strength',desc:'练肩围度的主力。',cues:['核心收紧，别塌腰','推起时手肘不要完全锁死','下放到耳边两侧'],svg:SVG.shoulderpress},
-  {id:'b_lateral_raise',name:'侧平举',part:['肩'],muscles:'三角肌中束',type:'strength',desc:'把肩练宽的关键动作。',cues:['手肘微屈，哑铃略向前','抬到与肩同高即可','全程用三角肌，不要耸肩'],svg:SVG.lateral},
-  {id:'b_face_pull',name:'面拉',part:['肩','背'],muscles:'三角肌后束、斜方肌',type:'strength',desc:'练后束，改善圆肩。',cues:['拉向面部，肘部抬高','顶峰时手肘打开，像两个月牙'],svg:SVG.facepull},
+  {id:'b_shoulder_press',name:'哑铃肩推',part:['肩'],muscles:'三角肌前束、三角肌中束、肱三头肌',type:'strength',desc:'练肩围度的主力。',cues:['核心收紧，别塌腰','推起时手肘不要完全锁死','下放到耳边两侧']},
+  {id:'b_lateral_raise',name:'侧平举',part:['肩'],muscles:'三角肌中束',type:'strength',desc:'把肩练宽的关键动作。',cues:['手肘微屈，哑铃略向前','抬到与肩同高即可','全程用三角肌，不要耸肩']},
+  {id:'b_face_pull',name:'面拉',part:['肩','背'],muscles:'三角肌后束、斜方肌',type:'strength',desc:'练后束，改善圆肩。',cues:['拉向面部，肘部抬高','顶峰时手肘打开，像两个月牙']},
 
   /* 手臂 */
-  {id:'b_curl',name:'哑铃弯举',part:['手臂'],muscles:'肱二头肌',type:'strength',desc:'最经典的练二头动作。',cues:['大臂夹紧身体，不要甩','下放慢，到手臂接近伸直'],svg:SVG.curl},
-  {id:'b_pushdown',name:'绳索下压',part:['手臂'],muscles:'肱三头肌',type:'strength',desc:'练三头，练粗手臂必备。',cues:['大臂固定不动，只动前臂','下压到底稍微外展小臂'],svg:SVG.pushdown},
+  {id:'b_curl',name:'哑铃弯举',part:['手臂'],muscles:'肱二头肌',type:'strength',desc:'最经典的练二头动作。',cues:['大臂夹紧身体，不要甩','下放慢，到手臂接近伸直']},
+  {id:'b_pushdown',name:'绳索下压',part:['手臂'],muscles:'肱三头肌',type:'strength',desc:'练三头，练粗手臂必备。',cues:['大臂固定不动，只动前臂','下压到底稍微外展小臂']},
 
   /* 核心 */
-  {id:'b_plank',name:'平板支撑',part:['核心'],muscles:'腹横肌、核心',type:'strength',desc:'练核心稳定，不是比谁久。',cues:['肘在肩正下方','臀部比肩略高一点，别塌腰','保持呼吸，不要憋气'],svg:SVG.plank},
-  {id:'b_crunch',name:'卷腹',part:['核心'],muscles:'腹直肌',type:'strength',desc:'练腹，别做成仰卧起坐。',cues:['下背贴地，用腹发力卷起','下巴与胸口保持一拳距离','起来时呼气'],svg:SVG.crunch},
-  {id:'b_twist',name:'俄罗斯转体',part:['核心'],muscles:'腹斜肌、腹直肌',type:'strength',desc:'练腹斜肌。',cues:['双脚可离地增加难度','转体时带动肩膀，不是手甩'],svg:SVG.twist},
+  {id:'b_plank',name:'平板支撑',part:['核心'],muscles:'腹横肌、核心',type:'strength',desc:'练核心稳定，不是比谁久。',cues:['肘在肩正下方','臀部比肩略高一点，别塌腰','保持呼吸，不要憋气']},
+  {id:'b_crunch',name:'卷腹',part:['核心'],muscles:'腹直肌',type:'strength',desc:'练腹，别做成仰卧起坐。',cues:['下背贴地，用腹发力卷起','下巴与胸口保持一拳距离','起来时呼气']},
+  {id:'b_twist',name:'俄罗斯转体',part:['核心'],muscles:'腹斜肌、腹直肌',type:'strength',desc:'练腹斜肌。',cues:['双脚可离地增加难度','转体时带动肩膀，不是手甩']},
 
   /* 有氧 */
-  {id:'b_treadmill',name:'跑步机',part:['有氧'],muscles:'心肺、下肢',type:'cardio',desc:'最常用的有氧器械。',cues:['先快走 3 分钟热身','坡度 1~2 更接近路跑','心率控制在 130~150 之间'],svg:SVG.treadmill},
-  {id:'b_elliptical',name:'椭圆机',part:['有氧'],muscles:'心肺、上肢下肢',type:'cardio',desc:'膝关节压力小的有氧器械。',cues:['脚掌不要离开踏板','手扶把手，上下肢配合发力'],svg:SVG.elliptical},
-  {id:'b_bike',name:'动感单车',part:['有氧'],muscles:'心肺、下肢',type:'cardio',desc:'节奏感强的有氧器械。',cues:['座椅高度调到髋关节','踏频保持 70~90'],svg:SVG.bike},
-  {id:'b_rower',name:'划船机',part:['有氧','背'],muscles:'心肺、背、腿',type:'cardio',desc:'全身参与的有氧器械。',cues:['顺序：腿→背→手','回位：手→背→腿','腿部发力占六成'],svg:SVG.rower},
-  {id:'b_jumping_jack',name:'开合跳',part:['有氧','全身'],muscles:'心肺、全身',type:'cardio',desc:'徒手热身/有氧好动作。',cues:['落地前脚掌先着地','节奏稳定，不要越跳越快'],svg:SVG.jumpingjack},
-  {id:'b_jumprope',name:'跳绳',part:['有氧','全身'],muscles:'心肺、小腿',type:'cardio',desc:'高效燃脂，几分钟就出汗。',cues:['手腕发力摇绳，大臂贴身','落地用前脚掌，别跳太高'],svg:SVG.jumprope}
+  {id:'b_treadmill',name:'跑步机',part:['有氧'],muscles:'心肺、下肢',type:'cardio',desc:'最常用的有氧器械。',cues:['先快走 3 分钟热身','坡度 1~2 更接近路跑','心率控制在 130~150 之间']},
+  {id:'b_elliptical',name:'椭圆机',part:['有氧'],muscles:'心肺、上肢下肢',type:'cardio',desc:'膝关节压力小的有氧器械。',cues:['脚掌不要离开踏板','手扶把手，上下肢配合发力']},
+  {id:'b_bike',name:'动感单车',part:['有氧'],muscles:'心肺、下肢',type:'cardio',desc:'节奏感强的有氧器械。',cues:['座椅高度调到髋关节','踏频保持 70~90']},
+  {id:'b_rower',name:'划船机',part:['有氧','背'],muscles:'心肺、背、腿',type:'cardio',desc:'全身参与的有氧器械。',cues:['顺序：腿→背→手','回位：手→背→腿','腿部发力占六成']},
+  {id:'b_jumping_jack',name:'开合跳',part:['有氧','全身'],muscles:'心肺、全身',type:'cardio',desc:'徒手热身/有氧好动作。',cues:['落地前脚掌先着地','节奏稳定，不要越跳越快']},
+  {id:'b_jumprope',name:'跳绳',part:['有氧','全身'],muscles:'心肺、小腿',type:'cardio',desc:'高效燃脂，几分钟就出汗。',cues:['手腕发力摇绳，大臂贴身','落地用前脚掌，别跳太高']}
 ];
 
 /* ============ 热身基础库 ============ */
 const WARM_BASE = [
-  {id:'w_jack',name:'原地开合跳',part:['全身'],muscles:'心肺、全身',type:'warm',desc:'30 秒把心率提起来。',cues:['前脚掌落地，膝盖微屈缓冲','速度不用快，节奏稳即可'],svg:SVG.jumpingjack},
-  {id:'w_highknee',name:'高抬腿',part:['全身','腿'],muscles:'髋屈肌、股四头肌、心肺',type:'warm',desc:'20~30 秒，带动下肢。',cues:['大腿抬到与地面平行','落地轻，不要砸地'],svg:SVG.highknee},
-  {id:'w_armcircle',name:'手臂环绕',part:['肩','手臂'],muscles:'三角肌、肩袖',type:'warm',desc:'前后各 10 圈，打开肩关节。',cues:['从小圈逐渐放大','速度慢，有控制'],svg:SVG.armcircle},
-  {id:'w_shoulder',name:'肩部绕环',part:['肩'],muscles:'斜方肌、三角肌',type:'warm',desc:'双肩前后各绕 10 圈。',cues:['先向上提肩，再向后绕','别耸肩太久，保持呼吸'],svg:SVG.shoulderroll},
-  {id:'w_hip',name:'髋关节环绕',part:['腿','核心'],muscles:'髋关节、臀',type:'warm',desc:'单腿绕环，左右各 8 圈。',cues:['重心放在支撑腿','骨盆保持稳定'],svg:SVG.hipcircle},
-  {id:'w_catcow',name:'猫牛式',part:['背','核心'],muscles:'竖脊肌、核心',type:'warm',desc:'活动脊柱，10 次。',cues:['吸气塌腰抬头，呼气拱背收腹','动作跟着呼吸走'],svg:SVG.catcow},
-  {id:'w_lunge',name:'动态弓步走',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'左右交替，各 8 步。',cues:['前膝别超过脚尖太多','躯干保持直立'],svg:SVG.lungewalk},
-  {id:'w_twist',name:'躯干旋转',part:['背','核心'],muscles:'腹斜肌、胸椎',type:'warm',desc:'左右各 10 次，打开胸椎。',cues:['双脚站稳，转动来自胸椎','手臂放松跟着甩'],svg:SVG.torsotwist},
-  {id:'w_squat',name:'徒手深蹲热身',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'10~15 个，不追求重量。',cues:['空手做，动作幅度做满','膝盖跟脚尖同向'],svg:SVG.airsquat},
-  {id:'w_band',name:'弹力带肩外旋',part:['肩'],muscles:'肩袖、三角肌后束',type:'warm',desc:'左右各 12 次，激活肩袖。',cues:['大臂夹紧身体，只转小臂','用轻阻力，别抢速度'],svg:SVG.bandrot}
+  {id:'w_jack',name:'原地开合跳',part:['全身'],muscles:'心肺、全身',type:'warm',desc:'30 秒把心率提起来。',cues:['前脚掌落地，膝盖微屈缓冲','速度不用快，节奏稳即可']},
+  {id:'w_highknee',name:'高抬腿',part:['全身','腿'],muscles:'髋屈肌、股四头肌、心肺',type:'warm',desc:'20~30 秒，带动下肢。',cues:['大腿抬到与地面平行','落地轻，不要砸地']},
+  {id:'w_armcircle',name:'手臂环绕',part:['肩','手臂'],muscles:'三角肌、肩袖',type:'warm',desc:'前后各 10 圈，打开肩关节。',cues:['从小圈逐渐放大','速度慢，有控制']},
+  {id:'w_shoulder',name:'肩部绕环',part:['肩'],muscles:'斜方肌、三角肌',type:'warm',desc:'双肩前后各绕 10 圈。',cues:['先向上提肩，再向后绕','别耸肩太久，保持呼吸']},
+  {id:'w_hip',name:'髋关节环绕',part:['腿','核心'],muscles:'髋关节、臀',type:'warm',desc:'单腿绕环，左右各 8 圈。',cues:['重心放在支撑腿','骨盆保持稳定']},
+  {id:'w_catcow',name:'猫牛式',part:['背','核心'],muscles:'竖脊肌、核心',type:'warm',desc:'活动脊柱，10 次。',cues:['吸气塌腰抬头，呼气拱背收腹','动作跟着呼吸走']},
+  {id:'w_lunge',name:'动态弓步走',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'左右交替，各 8 步。',cues:['前膝别超过脚尖太多','躯干保持直立']},
+  {id:'w_twist',name:'躯干旋转',part:['背','核心'],muscles:'腹斜肌、胸椎',type:'warm',desc:'左右各 10 次，打开胸椎。',cues:['双脚站稳，转动来自胸椎','手臂放松跟着甩']},
+  {id:'w_squat',name:'徒手深蹲热身',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'10~15 个，不追求重量。',cues:['空手做，动作幅度做满','膝盖跟脚尖同向']},
+  {id:'w_band',name:'弹力带肩外旋',part:['肩'],muscles:'肩袖、三角肌后束',type:'warm',desc:'左右各 12 次，激活肩袖。',cues:['大臂夹紧身体，只转小臂','用轻阻力，别抢速度']}
 ];
 
 /* ============ 拉伸基础库 ============ */
 const STRETCH_BASE = [
-  {id:'s_chest',name:'门框胸部拉伸',part:['胸'],muscles:'胸大肌、胸小肌',type:'stretch',desc:'扶门框，每侧 30 秒。',cues:['手肘略高于肩','身体前倾，感受胸侧拉伸'],svg:SVG.chestdoor},
-  {id:'s_lat',name:'背阔肌拉伸',part:['背'],muscles:'背阔肌',type:'stretch',desc:'举手扶柱，身体向后坐，每侧 30 秒。',cues:['手臂伸直贴耳','重心向后，髋部下沉'],svg:SVG.latstretch},
-  {id:'s_ham',name:'站姿腘绳肌拉伸',part:['腿'],muscles:'腘绳肌',type:'stretch',desc:'一脚前伸勾脚，屈髋俯身，每侧 30 秒。',cues:['膝盖微屈，别锁死','背挺直，从髋部折下去'],svg:SVG.hamstretch},
-  {id:'s_quad',name:'股四头肌拉伸',part:['腿'],muscles:'股四头肌',type:'stretch',desc:'站姿拉脚，每侧 30 秒。',cues:['双膝并拢，骨盆不前倾','扶着墙保持平衡'],svg:SVG.quadstretch},
-  {id:'s_glute',name:'坐姿臀部拉伸',part:['腿'],muscles:'臀大肌、梨状肌',type:'stretch',desc:'坐姿抱腿，每侧 30 秒。',cues:['背部挺直，不要弓腰','把腿往胸口方向收'],svg:SVG.glutestretch},
-  {id:'s_calf',name:'小腿拉伸',part:['腿'],muscles:'小腿三头肌',type:'stretch',desc:'推墙拉小腿，每侧 30 秒。',cues:['后腿伸直、脚跟踩实','脚尖朝正前方'],svg:SVG.calfstretch},
-  {id:'s_tricep',name:'三头肌拉伸',part:['手臂'],muscles:'肱三头肌',type:'stretch',desc:'举手过头屈肘，每侧 30 秒。',cues:['另一只手轻拉肘部','头不要前倾'],svg:SVG.tricepstretch},
-  {id:'s_cross',name:'交叉肩拉伸',part:['肩'],muscles:'三角肌后束',type:'stretch',desc:'手臂横过胸前，每侧 30 秒。',cues:['手臂贴住身体压向胸口','不要耸肩'],svg:SVG.crossshoulder},
-  {id:'s_child',name:'婴儿式',part:['背','核心'],muscles:'竖脊肌、背阔肌',type:'stretch',desc:'跪姿前伏，保持 40 秒。',cues:['臀部尽量坐向脚跟','手臂向前延伸，额头放松'],svg:SVG.childpose},
-  {id:'s_neck',name:'颈部侧拉',part:['肩'],muscles:'斜方肌、胸锁乳突肌',type:'stretch',desc:'头向一侧倾，每侧 20 秒。',cues:['只用手轻压，不要用力扳','另一侧肩膀下沉'],svg:SVG.neckstretch}
+  {id:'s_chest',name:'门框胸部拉伸',part:['胸'],muscles:'胸大肌、胸小肌',type:'stretch',desc:'扶门框，每侧 30 秒。',cues:['手肘略高于肩','身体前倾，感受胸侧拉伸']},
+  {id:'s_lat',name:'背阔肌拉伸',part:['背'],muscles:'背阔肌',type:'stretch',desc:'举手扶柱，身体向后坐，每侧 30 秒。',cues:['手臂伸直贴耳','重心向后，髋部下沉']},
+  {id:'s_ham',name:'站姿腘绳肌拉伸',part:['腿'],muscles:'腘绳肌',type:'stretch',desc:'一脚前伸勾脚，屈髋俯身，每侧 30 秒。',cues:['膝盖微屈，别锁死','背挺直，从髋部折下去']},
+  {id:'s_quad',name:'股四头肌拉伸',part:['腿'],muscles:'股四头肌',type:'stretch',desc:'站姿拉脚，每侧 30 秒。',cues:['双膝并拢，骨盆不前倾','扶着墙保持平衡']},
+  {id:'s_glute',name:'坐姿臀部拉伸',part:['腿'],muscles:'臀大肌、梨状肌',type:'stretch',desc:'坐姿抱腿，每侧 30 秒。',cues:['背部挺直，不要弓腰','把腿往胸口方向收']},
+  {id:'s_calf',name:'小腿拉伸',part:['腿'],muscles:'小腿三头肌',type:'stretch',desc:'推墙拉小腿，每侧 30 秒。',cues:['后腿伸直、脚跟踩实','脚尖朝正前方']},
+  {id:'s_tricep',name:'三头肌拉伸',part:['手臂'],muscles:'肱三头肌',type:'stretch',desc:'举手过头屈肘，每侧 30 秒。',cues:['另一只手轻拉肘部','头不要前倾']},
+  {id:'s_cross',name:'交叉肩拉伸',part:['肩'],muscles:'三角肌后束',type:'stretch',desc:'手臂横过胸前，每侧 30 秒。',cues:['手臂贴住身体压向胸口','不要耸肩']},
+  {id:'s_child',name:'婴儿式',part:['背','核心'],muscles:'竖脊肌、背阔肌',type:'stretch',desc:'跪姿前伏，保持 40 秒。',cues:['臀部尽量坐向脚跟','手臂向前延伸，额头放松']},
+  {id:'s_neck',name:'颈部侧拉',part:['肩'],muscles:'斜方肌、胸锁乳突肌',type:'stretch',desc:'头向一侧倾，每侧 20 秒。',cues:['只用手轻压，不要用力扳','另一侧肩膀下沉']}
 ];
 
 const TYPE_LABEL = {strength:'力量', cardio:'有氧', warm:'热身', stretch:'拉伸'};
@@ -445,14 +393,34 @@ function renderToday(){
 
 /* ============ 基础动作库（力量 / 有氧 / 热身 / 拉伸）============ */
 function actCard(x){
-  return '<div class="act-card">'+
-    '<div class="act-fig">'+(x.svg||'')+'</div>'+
+  return '<div class="act-card" data-act="'+esc(x.id)+'">'+
+    '<div class="act-fig"><img src="ex/'+esc(x.id)+'_0.jpg" alt="'+esc(x.name)+' 起始姿势" loading="lazy">'+
+      '<span class="fig-hint">看大图</span></div>'+
     '<div class="act-info">'+
       '<div class="act-name">'+esc(x.name)+'<span class="act-type">'+(TYPE_LABEL[x.type]||'力量')+'</span></div>'+
       tagsHtml(x.part, x.muscles)+
       '<div class="act-desc">'+esc(x.desc||'')+'</div>'+
       (x.cues&&x.cues.length?'<ul class="act-cues">'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul>':'')+
     '</div></div>';
+}
+
+/* 动作详情（大图：起始 → 结束） */
+function actById(id){
+  return BASE.concat(WARM_BASE, STRETCH_BASE).find(x=>x.id===id) || null;
+}
+function openActDetail(id){
+  const x=actById(id); if(!x) return;
+  $('act-body').innerHTML =
+    '<div class="ad-name">'+esc(x.name)+'<span class="act-type">'+(TYPE_LABEL[x.type]||'力量')+'</span></div>'+
+    tagsHtml(x.part, x.muscles)+
+    '<div class="ad-pics">'+
+      '<figure><img src="ex/'+esc(id)+'_0.jpg" alt=""><figcaption>起始</figcaption></figure>'+
+      '<figure><img src="ex/'+esc(id)+'_1.jpg" alt=""><figcaption>结束</figcaption></figure>'+
+    '</div>'+
+    '<div class="ad-note">照这两张图的姿势顺序做，中间是动作轨迹。</div>'+
+    (x.desc?'<div class="ad-desc">'+esc(x.desc)+'</div>':'')+
+    (x.cues&&x.cues.length?'<div class="ad-cues"><b>动作要点</b><ul>'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'');
+  $('act-modal').classList.remove('hidden');
 }
 
 function baseSource(){
@@ -489,6 +457,9 @@ function renderBase(){
   });
   const box = $('base-list');
   box.innerHTML = list.length ? list.map(actCard).join('') : '<div class="empty">没有匹配的内容</div>';
+  box.querySelectorAll('.act-card').forEach(c=>{
+    c.onclick = ()=>openActDetail(c.dataset.act);
+  });
 }
 
 /* ============ 我的动作库（力量 / 热身 / 拉伸）============ */
@@ -648,6 +619,7 @@ function bindGym(){
   $('cm-cancel').onclick = closeCustom;
   $('cm-save').onclick = saveCustom;
   $('act-close').onclick = ()=>$('act-modal').classList.add('hidden');
+  $('act-modal').addEventListener('click', e=>{ if(e.target.id==='act-modal') $('act-modal').classList.add('hidden'); });
   $('guide-close').onclick = (e)=>{ e.stopPropagation(); closeGuide(); };
   $('guide-overlay').onclick = ()=>{ guideIdx++; showGuide(); };
 }

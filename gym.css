@@ -75,9 +75,11 @@ section.hidden{display:none}
 .act-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
 .act-card{display:flex;gap:12px;background:var(--card2);border:1px solid var(--line);
   border-radius:14px;padding:11px}
-.act-fig{flex:0 0 84px;width:84px;height:60px;background:#fff;border-radius:10px;
-  border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
-.act-svg{width:78px;height:54px;display:block;color:#6B8BD9}
+.act-fig{position:relative;flex:0 0 96px;width:96px;height:72px;border-radius:10px;overflow:hidden;
+  background:#F1ECE3;border:1px solid var(--line);cursor:zoom-in}
+.act-fig img{width:100%;height:100%;object-fit:cover;display:block}
+.fig-hint{position:absolute;right:4px;bottom:4px;font-size:8.5px;font-weight:700;color:#fff;
+  background:rgba(0,0,0,.45);border-radius:5px;padding:1px 4px;line-height:1.4;pointer-events:none}
 .act-info{flex:1;min-width:0}
 .act-name{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:4px}
 .act-type{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);
@@ -136,3 +138,17 @@ section.hidden{display:none}
 .pl-group{margin-bottom:9px}
 .pl-group:last-of-type{margin-bottom:2px}
 .pl-gname{font-size:11.5px;font-weight:800;color:var(--sub);margin-bottom:4px}
+
+
+/* 动作大图弹窗 */
+.ad-name{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ad-pics{display:flex;gap:8px;margin:10px 0}
+.ad-pics figure{margin:0;flex:1;position:relative}
+.ad-pics img{width:100%;border-radius:12px;display:block;border:1px solid var(--line)}
+.ad-pics figcaption{position:absolute;left:7px;top:7px;background:rgba(0,0,0,.55);color:#fff;
+  font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 7px}
+.ad-note{font-size:11px;color:var(--muted);margin-bottom:8px}
+.ad-desc{font-size:13px;color:var(--sub);line-height:1.6;margin-bottom:8px}
+.ad-cues{font-size:12.5px;color:var(--sub);line-height:1.7;margin-bottom:6px}
+.ad-cues b{display:block;margin-bottom:3px;color:var(--text)}
+.ad-cues ul{margin:0;padding-left:16px}
