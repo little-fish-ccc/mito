@@ -178,3 +178,21 @@ section.hidden{display:none}
   border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .swap-src.mine{color:var(--blue-dark);border-color:var(--blue-light);background:var(--blue-light)}
 #swap-cancel{background:var(--card2);border:1px solid var(--line);color:var(--sub)}
+
+/* 打卡栏 */
+.checkin-bar{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;
+  display:flex;flex-direction:column;gap:8px}
+.checkin-bar .mini-btn{margin-left:0;align-self:center}
+.checkin-note{font-size:11px;color:var(--sub);text-align:center;line-height:1.5}
+
+/* 打卡日历 */
+#gk-title{font-weight:800;font-size:15px}
+.gk-detail{margin-top:4px}
+.gk-dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin:6px 0}
+.gk-dcount{font-size:11.5px;color:var(--sub);font-weight:700}
+.gk-dsec{margin-bottom:8px}
+.gk-dtitle{font-size:11.5px;font-weight:800;color:var(--sub);margin-bottom:2px}
+.gk-ditem{display:flex;align-items:baseline;gap:6px;font-size:12.5px;color:var(--sub);padding:2px 0}
+.gk-ditem.on{color:var(--text);font-weight:700}
+.gk-dname{flex:1;min-width:0}
+.gk-dmeta{font-size:11px;color:var(--muted);font-weight:600;flex:0 0 auto}

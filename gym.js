@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261223a';
+const GYM_VERSION = '20261223b';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -95,7 +95,8 @@ const TYPE_LABEL = {strength:'力量', cardio:'有氧', warm:'热身', stretch:'
 /* ============ 状态 ============ */
 let gym = {
   custom: [], customWarm: [], customStretch: [],
-  plan: { date: '', warm: [], strength: [], cardio: [], course: [], stretch: [] }
+  plan: { date: '', warm: [], strength: [], cardio: [], course: [], stretch: [] },
+  logs: {}          // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
 };
 let currentTab = 'today';
 let selectedParts = [];
@@ -109,6 +110,8 @@ let editingKind = 'strength';
 let cmParts = [];
 let guideTimer = null, guideSteps = [], guideIdx = 0;
 let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {scope:'today',kind,i}
+let calView = null;   // 待办日历当前显示月份 {y, m(0-11)}
+let calSel = '';      // 日历里选中的日期
 
 function loadGym(){
   try{
@@ -128,6 +131,7 @@ function loadGym(){
         stretch: Array.isArray(o.plan.stretch) ? o.plan.stretch : []
       };
     }
+    if(o && o.logs && typeof o.logs === 'object' && !Array.isArray(o.logs)) gym.logs = o.logs;
   }catch(e){}
 }
 function saveGym(){ try{ localStorage.setItem(GYM_KEY, JSON.stringify(gym)); }catch(e){} }
@@ -154,7 +158,7 @@ function switchTab(t){
   ['today','base','mine'].forEach(k=>$('tab-'+k).classList.toggle('hidden', k!==t));
   if(t==='base') renderBase();
   if(t==='mine') renderCustom();
-  if(t==='today') renderToday();
+  if(t==='today'){ renderToday(); renderCal(); }
 }
 
 /* ============ 今日：选部位 + 两套方案 ============ */
@@ -500,6 +504,18 @@ function renderToday(){
   else p.stretch.forEach((it,i)=>html.push(todayRow('stretch', it, i)));
   html.push('</div>');
 
+  // 打卡栏：点「今日已完成」才写进打卡记录
+  const kindsAll = ['warm','strength','cardio','course','stretch'];
+  const totalN = kindsAll.reduce((n,k)=>n+((p[k]||[]).length),0);
+  const doneN = kindsAll.reduce((n,k)=>n+((p[k]||[]).filter(x=>x.done).length),0);
+  const todayK = todayStr();
+  const logged = !!(gym.logs && gym.logs[todayK]);
+  html.push('<div class="checkin-bar">'+
+    '<button type="button" class="primary-btn" id="finish-plan">'+(logged ? '🔄 更新今日打卡' : '✅ 今日已完成 · 打卡')+'</button>'+
+    (logged ? '<button type="button" class="mini-btn danger" id="undo-checkin">撤销今日打卡</button>' : '')+
+    '<div class="checkin-note">'+ (logged ? '今日已打卡 · ' : '') +'已勾 '+doneN+' / '+totalN+' 项（未勾的记为没做）</div>'+
+    '</div>');
+
   box.innerHTML = html.join('');
 
   // 事件
@@ -538,6 +554,99 @@ function renderToday(){
     gym.plan.date = gym.plan.date || todayStr();
     saveGym(); renderToday();
   };
+  const finBtn = $('finish-plan');
+  if(finBtn) finBtn.onclick = doCheckin;
+  const undoBtn = $('undo-checkin');
+  if(undoBtn) undoBtn.onclick = undoCheckin;
+}
+
+/* ============ 打卡（今日已完成 → 写入打卡记录） ============ */
+function doCheckin(){
+  const p = gym.plan || {};
+  const kinds = ['warm','strength','cardio','course','stretch'];
+  const total = kinds.reduce((n,k)=>n+((p[k]||[]).length), 0);
+  if(!total){ toast('今天还没有训练安排'); return; }
+  const undone = kinds.reduce((n,k)=>n+((p[k]||[]).filter(x=>!x.done).length), 0);
+  const d = todayStr();
+  if(undone > 0 && !confirm('还有 ' + undone + ' 项没勾选（记为没做），确认打卡？')) return;
+  if(!gym.logs) gym.logs = {};
+  gym.logs[d] = {
+    date: d,
+    at: new Date().toISOString(),
+    plan: JSON.parse(JSON.stringify({
+      date: d,
+      warm: p.warm || [], strength: p.strength || [], cardio: p.cardio || [],
+      course: p.course || [], stretch: p.stretch || []
+    }))
+  };
+  saveGym(); renderToday(); renderCal();
+  toast('已打卡 ' + d);
+}
+function undoCheckin(){
+  const d = todayStr();
+  if(!gym.logs || !gym.logs[d]) return;
+  if(!confirm('撤销今天的打卡记录？')) return;
+  delete gym.logs[d];
+  saveGym(); renderToday(); renderCal();
+  toast('已撤销今日打卡');
+}
+
+/* ============ 打卡日历 ============ */
+function renderCal(){
+  const cal = $('gk-calendar'); if(!cal) return;
+  if(!calView){ const n = new Date(); calView = { y: n.getFullYear(), m: n.getMonth() }; }
+  const y = calView.y, m = calView.m;
+  const title = $('gk-title'); if(title) title.textContent = y + '年' + (m+1) + '月';
+  const first = new Date(y, m, 1).getDay();
+  const days = new Date(y, m+1, 0).getDate();
+  const wd = ['日','一','二','三','四','五','六'];
+  let html = wd.map(d=>'<div class="wd">'+d+'</div>').join('');
+  for(let i=0;i<first;i++) html += '<div></div>';
+  const today = todayStr();
+  for(let d=1; d<=days; d++){
+    const key = y + '-' + ('0'+(m+1)).slice(-2) + '-' + ('0'+d).slice(-2);
+    const cls = ['cal-day'];
+    if(gym.logs && gym.logs[key]) cls.push('checked');
+    if(key === today) cls.push('today');
+    if(key === calSel) cls.push('selected');
+    html += '<div class="'+cls.join(' ')+'" data-k="'+key+'">'+d+'</div>';
+  }
+  cal.innerHTML = html;
+  cal.querySelectorAll('.cal-day').forEach(el=>{
+    el.onclick = ()=>{ calSel = el.dataset.k; renderCal(); };
+  });
+  renderCalDetail();
+}
+function renderCalDetail(){
+  const box = $('gk-detail'); if(!box) return;
+  if(!calSel){ box.innerHTML = '<div class="empty small">点日历里的日期，看当天练了什么</div>'; return; }
+  const log = gym.logs && gym.logs[calSel];
+  if(!log){ box.innerHTML = '<div class="empty small">'+esc(calSel)+' 没有打卡记录</div>'; return; }
+  box.innerHTML = logDetailHtml(calSel, log);
+}
+function logDetailHtml(date, log){
+  const p = (log && log.plan) || {};
+  const secs = [['warm','🔥 热身'],['strength','🏋️ 力量'],['cardio','🏃 有氧'],['course','🎟️ 课程'],['stretch','🧘 拉伸']];
+  let total = 0, done = 0;
+  secs.forEach(s => (p[s[0]]||[]).forEach(it=>{ total++; if(it.done) done++; }));
+  let h = '<div class="gk-dhead"><b>'+esc(date)+'</b><span class="gk-dcount">完成 '+done+' / '+total+'</span></div>';
+  if(!total){ h += '<div class="empty small">这天没有记录到内容</div>'; return h; }
+  secs.forEach(s=>{
+    const k = s[0], list = p[k] || [];
+    if(!list.length) return;
+    h += '<div class="gk-dsec"><div class="gk-dtitle">'+s[1]+'</div>';
+    list.forEach(it=>{
+      const meta = k==='strength' ? itemMeta(it)
+        : ((k==='cardio' || k==='course') ? ((it.minutes || (k==='cardio'?20:60)) + ' 分钟') : '');
+      h += '<div class="gk-ditem'+(it.done?' on':'')+'">'+
+        '<span class="gk-dmark">'+(it.done?'✅':'⬜')+'</span>'+
+        '<span class="gk-dname">'+esc(it.name)+'</span>'+
+        (meta?'<span class="gk-dmeta">'+esc(meta)+'</span>':'')+
+        '</div>';
+    });
+    h += '</div>';
+  });
+  return h;
 }
 
 /* 今日训练单行：点名称看详情，右侧 换 / 搜 / ✕ */
@@ -800,6 +909,16 @@ function bindGym(){
   $('swap-search').addEventListener('input', e=>renderSwapList(e.target.value));
   $('guide-close').onclick = (e)=>{ e.stopPropagation(); closeGuide(); };
   $('guide-overlay').onclick = ()=>{ guideIdx++; showGuide(); };
+  $('gk-prev').onclick = ()=>{
+    if(!calView){ const n = new Date(); calView = { y:n.getFullYear(), m:n.getMonth() }; }
+    calView.m--; if(calView.m < 0){ calView.m = 11; calView.y--; }
+    renderCal();
+  };
+  $('gk-next').onclick = ()=>{
+    if(!calView){ const n = new Date(); calView = { y:n.getFullYear(), m:n.getMonth() }; }
+    calView.m++; if(calView.m > 11){ calView.m = 0; calView.y++; }
+    renderCal();
+  };
 }
 
 /* ============ 启动 ============ */
@@ -809,4 +928,5 @@ renderPartChips();
 renderToday();
 renderBase();
 renderCustom();
+renderCal();
 switchTab('today');
