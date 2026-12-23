@@ -322,3 +322,33 @@ section{margin-top:20px}
 #diag-text:focus{outline:none;border-color:var(--blue)}
 #diag-copy{background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff}
 #diag-close{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
+
+/* ===== 页面导航 ===== */
+.app-nav{margin-top:10px}
+.app-nav a{display:inline-block;padding:7px 15px;border-radius:999px;background:var(--card);
+  border:1px solid var(--line);color:var(--sub);font-size:12.5px;font-weight:700;
+  text-decoration:none;box-shadow:0 2px 8px rgba(89,76,60,.05)}
+.app-nav a:active{transform:scale(.96)}
+
+/* ===== 传送带：整理箱 ===== */
+.belt-archive{flex:0 0 auto;min-width:176px;max-width:196px;background:#F4F1EB;
+  border:2px dashed #D8D1C4;border-radius:18px;padding:10px;display:flex;
+  flex-direction:column;gap:6px;scroll-snap-align:start}
+.ba-head{display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:800;color:#8A857E}
+.ba-head b{font-size:12px;color:#B0AAA0}
+.ba-list{display:flex;flex-direction:column;gap:5px;max-height:96px;overflow-y:auto}
+.ba-item{display:flex;align-items:center;gap:6px;background:#fff;border-radius:10px;padding:5px 7px}
+.ba-title{font-size:11.5px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;cursor:pointer;color:var(--text)}
+.ba-restore{font-size:10.5px;border:none;background:var(--blue-light);color:var(--blue-dark);
+  border-radius:6px;padding:3px 6px;font-weight:800;cursor:pointer;flex:0 0 auto}
+
+/* ===== 气泡详情：排序 / 归档 ===== */
+.bd-ops{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:16px}
+.bd-ops button{border:1px solid var(--line);background:var(--card2);color:var(--sub);
+  border-radius:10px;padding:10px 4px;font-size:12.5px;font-weight:700;cursor:pointer}
+.bd-ops button:active{transform:scale(.97)}
+.bd-ops button:disabled{opacity:.4;cursor:default;transform:none}
+#bd-archive{background:var(--yellow-light);border-color:var(--yellow-dark);color:#8A7A52}
+#bd-archive.restore{background:var(--blue-light);border-color:var(--blue);color:var(--blue-dark)}

@@ -4,7 +4,7 @@
 const DB_KEY = 'mito_db_v1';
 const RAW_KEY = 'mito_db_v1__raw';   // 无法解析的旧数据留档，绝不覆盖
 let loadIssue = null;                // 读取异常信息 {reason, raw}
-const VERSION = '20261211d';
+const VERSION = '20261211e';
 
 const METRICS = {
   morning:{label:'体重（早）',unit:'斤',color:'blue',colorVar:'#90ACF4',dark:'#6B8BD9'},
@@ -335,25 +335,81 @@ function onMetricAdd(){
 
 /* ---------- 加速带 ---------- */
 function totalCheckins(b){return Object.values(b.checkins).filter(Boolean).length;}
+function activeBubbles(){return db.bubbles.filter(b=>!b.archived);}
+function archBubbles(){return db.bubbles.filter(b=>b.archived);}
+
 function renderBelt(){
   const belt=$('belt');
-  belt.innerHTML=db.bubbles.map((b,i)=>
+  const active=activeBubbles();
+  const archived=archBubbles();
+  let html=active.map((b,i)=>
     `<div class="bubble" data-id="${b.id}" style="background:${bubbleColor(i)}">
        <button class="del-b" data-id="${b.id}" title="删除">✕</button>
        <div class="bt">${escapeHtml(b.title)}</div>
        <div class="bc">打卡 <b>${totalCheckins(b)}</b> 次</div>
-     </div>`).join('')+
-    `<div class="bubble add" id="add-bubble">+</div>`;
+     </div>`).join('');
+  html+=`<div class="bubble add" id="add-bubble">+</div>`;
+  if(archived.length){
+    html+=`<div class="belt-archive" id="belt-archive">
+      <div class="ba-head"><span>📦 整理箱</span><b>${archived.length}</b></div>
+      <div class="ba-list">
+        ${archived.map(b=>`<div class="ba-item" data-id="${b.id}">
+            <span class="ba-title">${escapeHtml(b.title)}</span>
+            <button class="ba-restore" data-id="${b.id}" type="button">放回</button>
+          </div>`).join('')}
+      </div>
+    </div>`;
+  }
+  belt.innerHTML=html;
+
   belt.querySelectorAll('.bubble:not(.add)').forEach(el=>{
     el.onclick=(e)=>{if(e.target.classList.contains('del-b'))return;openBubble(el.dataset.id);};
   });
   belt.querySelectorAll('.del-b').forEach(b=>b.onclick=(e)=>{
     e.stopPropagation();
-    if(confirm('删除气泡「'+db.bubbles.find(x=>x.id===b.dataset.id).title+'」？')){
+    const t=(db.bubbles.find(x=>x.id===b.dataset.id)||{}).title||'';
+    if(confirm('删除气泡「'+t+'」？删除后打卡记录也会一起消失')){
       db.bubbles=db.bubbles.filter(x=>x.id!==b.dataset.id);saveDB();renderBelt();toast('已删除');
     }
   });
+  belt.querySelectorAll('.ba-item').forEach(el=>{
+    el.onclick=(e)=>{if(e.target.classList.contains('ba-restore'))return;openBubble(el.dataset.id);};
+  });
+  belt.querySelectorAll('.ba-restore').forEach(btn=>btn.onclick=(e)=>{
+    e.stopPropagation();setArchived(btn.dataset.id,false);
+  });
   $('add-bubble').onclick=openAddModal;
+}
+
+/* 传送带：排序 / 归档 */
+function moveBubble(id,dir){
+  const active=activeBubbles();
+  const i=active.findIndex(b=>b.id===id);
+  const j=i+dir;
+  if(i<0||j<0||j>=active.length)return false;
+  const a=db.bubbles.indexOf(active[i]);
+  const b=db.bubbles.indexOf(active[j]);
+  if(a<0||b<0)return false;
+  const tmp=db.bubbles[a];db.bubbles[a]=db.bubbles[b];db.bubbles[b]=tmp;
+  saveDB();renderBelt();renderBdOps();
+  return true;
+}
+function setArchived(id,flag){
+  const b=db.bubbles.find(x=>x.id===id);if(!b)return;
+  if(flag)b.archived=true;else delete b.archived;
+  saveDB();renderBelt();renderBdOps();
+  toast(flag?'已归档，滑到传送带末尾的整理箱可找回':'已放回传送带');
+}
+function renderBdOps(){
+  const b=curBubble;if(!b)return;
+  const prev=$('bd-prev'),next=$('bd-next'),arc=$('bd-archive');
+  if(!prev||!next||!arc)return;
+  const active=activeBubbles();
+  const i=active.findIndex(x=>x.id===b.id);
+  prev.disabled=!!b.archived||i<=0;
+  next.disabled=!!b.archived||i<0||i>=active.length-1;
+  arc.textContent=b.archived?'放回传送带':'归档到整理箱';
+  arc.classList.toggle('restore',!!b.archived);
 }
 
 /* ---------- 气泡详情 ---------- */
@@ -383,6 +439,7 @@ function renderBubbleDetail(){
   renderCalendar();
   renderNote();
   if(b.hasPractice)renderPracticeSettings();
+  renderBdOps();
 }
 
 function toggleCheckin(date){
@@ -906,6 +963,9 @@ function bind(){
   $('bd-close').onclick=closeBubble;
   $('bd-checkin').onclick=()=>toggleCheckin(todayStr());
   $('bd-note').oninput=onNoteInput;
+  $('bd-prev').onclick=()=>{if(curBubble)moveBubble(curBubble.id,-1);};
+  $('bd-next').onclick=()=>{if(curBubble)moveBubble(curBubble.id,1);};
+  $('bd-archive').onclick=()=>{if(curBubble)setArchived(curBubble.id,!curBubble.archived);};
   $('cal-prev').onclick=()=>{calView.m--;if(calView.m<0){calView.m=11;calView.y--;}renderCalendar();};
   $('cal-next').onclick=()=>{calView.m++;if(calView.m>11){calView.m=0;calView.y++;}renderCalendar();};
   $('prac-card').onclick=onPracCard;

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>铁馆 · 今日训练</title>
+<meta name="description" content="今日训练 · 基础动作库 · 我的动作库">
+<meta name="theme-color" content="#FDF7F0">
+<link rel="manifest" href="manifest.json?v=20261211e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211e">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="铁馆">
+<link rel="stylesheet" href="style.css?v=20261211e">
+<link rel="stylesheet" href="gym.css?v=20261211e">
+</head>
+<body>
+<header class="app-header gym-header">
+  <h1>铁馆</h1>
+  <p class="sub">今日训练 · 动作库</p>
+  <div class="app-nav"><a href="index.html">← 回线粒体养成</a></div>
+</header>
+
+<main>
+  <nav class="gym-tabs" id="gym-tabs">
+    <button type="button" data-tab="today" class="active">今日</button>
+    <button type="button" data-tab="base">基础库</button>
+    <button type="button" data-tab="mine">我的库</button>
+  </nav>
+
+  <!-- 今日 -->
+  <section id="tab-today">
+    <div class="card">
+      <div class="card-head"><span class="dot"></span>今天想练什么</div>
+      <div class="chips" id="part-chips"></div>
+      <button class="primary-btn" id="gen-plans" type="button">给我两套方案</button>
+      <div id="plans"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><span class="dot"></span>今日训练
+        <span class="plan-date" id="plan-date"></span>
+      </div>
+      <div id="today-plan"></div>
+    </div>
+  </section>
+
+  <!-- 基础动作库 -->
+  <section id="tab-base" class="hidden">
+    <div class="card">
+      <input id="base-search" class="search" type="search" placeholder="搜动作 / 部位 / 肌群">
+      <div class="chips small" id="base-filter"></div>
+      <div id="base-list" class="act-list"></div>
+    </div>
+  </section>
+
+  <!-- 我的动作库 -->
+  <section id="tab-mine" class="hidden">
+    <div class="card">
+      <div class="card-head"><span class="dot"></span>我的动作库
+        <button id="add-custom" class="mini-btn" type="button">＋ 新建</button>
+      </div>
+      <div id="custom-list" class="custom-list"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 自建动作编辑弹窗 -->
+<div class="modal hidden" id="custom-modal">
+  <div class="modal-box edit-box">
+    <div class="modal-title" id="cm-title">新建动作</div>
+    <input id="cm-name" type="text" placeholder="动作名称，如 杠铃卧推">
+    <div class="form-label">锻炼部位（可多选）</div>
+    <div class="chips small" id="cm-parts"></div>
+    <div class="form-label">肌群</div>
+    <input id="cm-muscles" type="text" placeholder="如 胸大肌、三角肌前束">
+    <div class="form-row">
+      <div><div class="form-label">重量</div><input id="cm-weight" type="text" placeholder="40kg"></div>
+      <div><div class="form-label">组数</div><input id="cm-sets" type="number" min="1" placeholder="4"></div>
+      <div><div class="form-label">每组次数</div><input id="cm-reps" type="text" placeholder="8-10"></div>
+    </div>
+    <div class="form-label">注意什么（每行一条）</div>
+    <textarea id="cm-do" rows="2" placeholder="肩胛收紧，脚踩实"></textarea>
+    <div class="form-label">避免什么（每行一条）</div>
+    <textarea id="cm-avoid" rows="2" placeholder="不要耸肩"></textarea>
+    <div class="form-label">跟练指引（可选，每步可设倒计时秒数）</div>
+    <div id="cm-steps"></div>
+    <button class="add-line" id="cm-add-step" type="button">＋ 添加一步</button>
+    <div class="modal-actions">
+      <button id="cm-cancel" type="button" class="ghost">取消</button>
+      <button id="cm-save" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 动作详情弹窗 -->
+<div class="modal hidden" id="act-modal">
+  <div class="modal-box">
+    <div id="act-body"></div>
+    <div class="modal-actions">
+      <button id="act-close" type="button" class="ghost">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 指引播放 -->
+<div class="cd-overlay hidden" id="guide-overlay">
+  <div class="guide-box">
+    <div class="guide-line" id="guide-line"></div>
+    <div class="guide-num" id="guide-num"></div>
+    <div class="guide-hint" id="guide-hint">点一下继续</div>
+    <button id="guide-close" type="button">结束</button>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="gym.js?v=20261211e"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

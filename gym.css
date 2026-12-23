@@ -1,0 +1,133 @@
+/* 铁馆 · 今日训练 — 专属样式（复用 style.css 的主题变量） */
+section.hidden{display:none}
+.gym-header h1{letter-spacing:4px}
+
+/* Tab */
+.gym-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.gym-tabs button{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 4px;
+  font-size:13px;font-weight:800;color:var(--sub);cursor:pointer;transition:all .12s;
+}
+.gym-tabs button.active{background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff;border-color:transparent;
+  box-shadow:0 4px 12px rgba(144,172,244,.35)}
+
+/* 通用 chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.chip{
+  border:1px solid var(--line);background:var(--card2);color:var(--sub);
+  border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700;cursor:pointer;
+}
+.chip.on{background:var(--yellow-light);border-color:var(--yellow-dark);color:#8A7A52}
+.chips.small .chip{padding:5px 11px;font-size:11.5px}
+
+.primary-btn{
+  width:100%;padding:13px;border:none;border-radius:12px;cursor:pointer;
+  background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff;
+  font-size:14px;font-weight:800;box-shadow:0 5px 14px rgba(144,172,244,.35);
+}
+.primary-btn:active{transform:scale(.98)}
+
+/* 两套方案 */
+.plan-cards{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.plan-card{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.plan-head{font-size:13px;font-weight:800;margin-bottom:8px;color:var(--text)}
+.plan-items{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.pl-item{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  background:#fff;border-radius:9px;padding:7px 10px}
+.pl-name{font-size:12.5px;font-weight:700}
+.pl-meta{font-size:11px;color:var(--muted);flex:0 0 auto}
+.pick-btn{width:100%;padding:10px;border:none;border-radius:10px;cursor:pointer;
+  background:linear-gradient(90deg,var(--peach),var(--peach-dark));color:#fff;
+  font-size:13px;font-weight:800}
+.pick-btn:active{transform:scale(.98)}
+.cardio-card{border-style:dashed}
+
+/* 今日训练 */
+.plan-date{font-size:11px;font-weight:600;color:var(--muted);margin-left:auto}
+.plan-sec{margin-bottom:16px}
+.ps-title{font-size:13px;font-weight:800;color:var(--text);margin-bottom:8px}
+.plan-item{display:flex;align-items:center;gap:10px;background:var(--card2);
+  border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-bottom:7px}
+.plan-item.done{opacity:.55}
+.plan-item.done .pi-name{text-decoration:line-through}
+.pi-chk{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:2px solid var(--blue);
+  background:#fff;color:var(--blue);font-size:12px;font-weight:800;cursor:pointer;line-height:1}
+.plan-item.done .pi-chk{background:var(--blue);color:#fff}
+.pi-main{flex:1;min-width:0}
+.pi-name{font-size:13px;font-weight:800;display:flex;align-items:center;gap:6px}
+.pi-src{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);
+  border-radius:5px;padding:1px 4px}
+.pi-sub{font-size:11.5px;color:var(--sub);margin-top:2px}
+.pi-guide{flex:0 0 auto;font-size:11px;font-weight:800;border:none;border-radius:8px;
+  background:var(--blue-light);color:var(--blue-dark);padding:6px 8px;cursor:pointer}
+.pi-del{flex:0 0 auto;background:none;border:none;color:var(--bad);font-size:14px;cursor:pointer;padding:4px}
+.course-add{display:grid;grid-template-columns:1fr 74px 58px;gap:6px}
+.course-add input{border:1px solid var(--line2);border-radius:9px;padding:8px;font-size:12px;
+  background:var(--card2);width:100%}
+.course-add button{border:none;border-radius:9px;background:var(--green,var(--good));color:#fff;
+  font-size:12px;font-weight:800;cursor:pointer}
+.empty.small{font-size:12px;padding:8px 0}
+
+/* 基础动作库 */
+.search{width:100%;border:1px solid var(--line2);border-radius:12px;padding:11px 13px;
+  font-size:13.5px;background:var(--card2);color:var(--text);margin-bottom:4px}
+.search:focus{outline:none;border-color:var(--blue)}
+.act-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.act-card{display:flex;gap:12px;background:var(--card2);border:1px solid var(--line);
+  border-radius:14px;padding:11px}
+.act-fig{flex:0 0 84px;width:84px;height:60px;background:#fff;border-radius:10px;
+  border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.act-svg{width:78px;height:54px;display:block;color:#6B8BD9}
+.act-info{flex:1;min-width:0}
+.act-name{font-size:13.5px;font-weight:800;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.act-type{font-size:9.5px;font-weight:700;color:var(--muted);border:1px solid var(--line);
+  border-radius:5px;padding:1px 4px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+.tag{font-size:10px;font-weight:700;border-radius:5px;padding:2px 6px;white-space:nowrap}
+.tag.part{background:var(--blue-light);color:var(--blue-dark)}
+.tag.mus{background:var(--peach-light);color:var(--peach-dark)}
+.act-desc{font-size:11.5px;color:var(--sub);line-height:1.5}
+.act-cues{margin:6px 0 0;padding-left:15px;font-size:11px;color:var(--sub);line-height:1.6}
+.act-cues li{margin-bottom:2px}
+
+/* 我的动作库 */
+.custom-list{display:flex;flex-direction:column;gap:8px}
+.cus-card{display:flex;align-items:center;gap:10px;background:var(--card2);
+  border:1px solid var(--line);border-radius:13px;padding:11px}
+.cus-main{flex:1;min-width:0}
+.cus-name{font-size:13.5px;font-weight:800;margin-bottom:4px}
+.cus-sub{font-size:11.5px;color:var(--sub)}
+.cus-ops{display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
+.cus-ops .mini-btn{margin-left:0;padding:5px 9px;font-size:11px}
+.mini-btn.danger{color:var(--bad);border-color:var(--pink)}
+
+/* 自建动作表单 */
+.modal-box.edit-box{max-height:88vh;overflow:auto}
+#custom-modal input, #custom-modal textarea{width:100%;box-sizing:border-box;
+  border:1px solid var(--line2);border-radius:10px;padding:10px;font-size:13px;
+  background:var(--card2);color:var(--text);margin-bottom:4px}
+#custom-modal textarea{resize:vertical;line-height:1.5}
+.form-label{font-size:11.5px;font-weight:800;color:var(--sub);margin:10px 2px 5px}
+.form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.form-row > div{min-width:0}
+.add-line{width:100%;padding:9px;border:1px dashed var(--line2);border-radius:10px;
+  background:var(--card2);color:var(--sub);font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:8px}
+.cm-step{display:grid;grid-template-columns:1fr 56px 32px;gap:6px;margin-bottom:6px;align-items:center}
+.cm-step input{margin-bottom:0 !important}
+.cm-step-del{border:none;background:none;color:var(--bad);font-size:14px;cursor:pointer}
+
+/* 指引播放 */
+.guide-box{width:min(86vw,360px);background:var(--card);border-radius:20px;padding:26px 22px;
+  text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25);
+  display:flex;flex-direction:column;align-items:center;gap:14px}
+.guide-line{font-size:17px;font-weight:800;line-height:1.5;min-height:52px;
+  display:flex;align-items:center;justify-content:center}
+.guide-num{font-size:44px;font-weight:900;color:var(--blue-dark);min-height:54px;line-height:1}
+.guide-hint{font-size:12px;color:var(--muted)}
+#guide-close{padding:11px 26px;border:none;border-radius:12px;background:var(--card2);
+  border:1px solid var(--line);color:var(--sub);font-size:13px;font-weight:800;cursor:pointer}
+#guide-overlay{align-items:center;justify-content:center;display:flex}
+#guide-overlay.hidden{display:none}
+
+/* 详情弹窗 */
+#act-modal .modal-box{max-height:82vh;overflow:auto}

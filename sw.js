@@ -5,7 +5,7 @@
      这样 index.html 里 ?v= 一升，新版本立刻走网络重新缓存，旧缓存不干扰
    - 版本变更时清掉所有旧缓存
 */
-const VERSION = '20261211d';
+const VERSION = '20261211e';
 const CACHE = 'mito-' + VERSION;
 const PRECACHE = ['./', 'index.html', 'manifest.json'];
 
@@ -45,8 +45,14 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('index.html', copy)).catch(() => {});
+          // 只有根路径 / index.html 才回写 index.html 缓存；
+          // 否则访问 gym.html 会把 gym 页面顶替掉首页缓存
+          let p = '';
+          try { p = new URL(req.url).pathname; } catch (_) {}
+          if (/\/$/.test(p) || /\/index\.html$/.test(p)) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put('index.html', copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() =>

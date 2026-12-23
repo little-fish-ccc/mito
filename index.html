@@ -6,18 +6,19 @@
 <title>线粒体养成</title>
 <meta name="description" content="运动 · 呼吸 · 体态 · 习惯跟练">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261211d">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211d">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211d">
+<link rel="manifest" href="manifest.json?v=20261211e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211e">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="线粒体养成">
-<link rel="stylesheet" href="style.css?v=20261211d">
+<link rel="stylesheet" href="style.css?v=20261211e">
 </head>
 <body>
 <header class="app-header">
   <h1>线粒体养成</h1>
   <p class="sub">运动 · 呼吸 · 体态 · 习惯跟练</p>
+  <div class="app-nav"><a href="gym.html">🏋️ 铁馆 · 今日训练</a></div>
 </header>
 
 <main>
@@ -108,6 +109,13 @@
       </div>
       <button id="prac-restart">重新开始</button>
     </div>
+
+    <!-- 传送带操作：排序 / 归档 -->
+    <div class="bd-ops">
+      <button id="bd-prev" type="button">← 前移</button>
+      <button id="bd-next" type="button">后移 →</button>
+      <button id="bd-archive" type="button">归档到整理箱</button>
+    </div>
   </div>
 </div>
 
@@ -194,7 +202,7 @@
   </div>
 </div>
 
-<script src="app.js?v=20261211d"></script>
+<script src="app.js?v=20261211e"></script>
 <script>
 /* PWA：注册 Service Worker（子目录部署，scope 用相对路径） */
 if ('serviceWorker' in navigator) {
