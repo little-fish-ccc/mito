@@ -131,3 +131,8 @@ section.hidden{display:none}
 
 /* 详情弹窗 */
 #act-modal .modal-box{max-height:82vh;overflow:auto}
+
+/* 方案里的分组（热身/力量/有氧/拉伸） */
+.pl-group{margin-bottom:9px}
+.pl-group:last-of-type{margin-bottom:2px}
+.pl-gname{font-size:11.5px;font-weight:800;color:var(--sub);margin-bottom:4px}

@@ -6,14 +6,14 @@
 <title>铁馆 · 今日训练</title>
 <meta name="description" content="今日训练 · 基础动作库 · 我的动作库">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261211e">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211e">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211e">
+<link rel="manifest" href="manifest.json?v=20261211f">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261211f">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261211f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="铁馆">
-<link rel="stylesheet" href="style.css?v=20261211e">
-<link rel="stylesheet" href="gym.css?v=20261211e">
+<link rel="stylesheet" href="style.css?v=20261211f">
+<link rel="stylesheet" href="gym.css?v=20261211f">
 </head>
 <body>
 <header class="app-header gym-header">
@@ -49,6 +49,7 @@
   <section id="tab-base" class="hidden">
     <div class="card">
       <input id="base-search" class="search" type="search" placeholder="搜动作 / 部位 / 肌群">
+      <div class="chips small type-chips" id="base-type"></div>
       <div class="chips small" id="base-filter"></div>
       <div id="base-list" class="act-list"></div>
     </div>
@@ -60,6 +61,7 @@
       <div class="card-head"><span class="dot"></span>我的动作库
         <button id="add-custom" class="mini-btn" type="button">＋ 新建</button>
       </div>
+      <div class="chips small" id="mine-type"></div>
       <div id="custom-list" class="custom-list"></div>
     </div>
   </section>
@@ -74,7 +76,7 @@
     <div class="chips small" id="cm-parts"></div>
     <div class="form-label">肌群</div>
     <input id="cm-muscles" type="text" placeholder="如 胸大肌、三角肌前束">
-    <div class="form-row">
+    <div class="form-row" id="cm-strength-fields">
       <div><div class="form-label">重量</div><input id="cm-weight" type="text" placeholder="40kg"></div>
       <div><div class="form-label">组数</div><input id="cm-sets" type="number" min="1" placeholder="4"></div>
       <div><div class="form-label">每组次数</div><input id="cm-reps" type="text" placeholder="8-10"></div>
@@ -115,7 +117,7 @@
 
 <div class="toast hidden" id="toast"></div>
 
-<script src="gym.js?v=20261211e"></script>
+<script src="gym.js?v=20261211f"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
