@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261223b';
+const GYM_VERSION = '20261223c';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -91,6 +91,16 @@ const STRETCH_BASE = [
 ];
 
 const TYPE_LABEL = {strength:'力量', cardio:'有氧', warm:'热身', stretch:'拉伸'};
+
+/* 有动图（ex/gif/{id}.gif）的动作，其余只有起始/结束两张静帧 */
+const GIF_IDS = [
+  'b_bench', 'b_db_bench', 'b_incline', 'b_pushup', 'b_fly', 'b_pullup', 'b_latpull', 'b_row',
+  'b_seated_row', 'b_db_row', 'b_squat', 'b_legpress', 'b_rdl', 'b_legcurl', 'b_split_squat',
+  'b_shoulder_press', 'b_lateral_raise', 'b_face_pull', 'b_curl', 'b_pushdown', 'b_plank',
+  'b_crunch', 'b_twist', 'b_treadmill', 'b_elliptical', 'b_bike', 'b_jumping_jack', 'b_jumprope',
+  'w_jack', 'w_highknee', 'w_lunge', 'w_twist', 'w_squat', 'w_band',
+  's_chest', 's_lat', 's_ham', 's_quad', 's_glute', 's_calf', 's_tricep', 's_cross', 's_neck'
+];
 
 /* ============ 状态 ============ */
 let gym = {
@@ -694,14 +704,19 @@ function actById(id){
 }
 function openActDetail(id){
   const x=actById(id); if(!x) return;
+  const hasGif = GIF_IDS.indexOf(id) >= 0;
   $('act-body').innerHTML =
     '<div class="ad-name">'+esc(x.name)+'<span class="act-type">'+(TYPE_LABEL[x.type]||'力量')+'</span></div>'+
     tagsHtml(x.part, x.muscles)+
+    (hasGif ?
+      '<div class="ad-gif"><img src="ex/gif/'+esc(id)+'.gif" alt="'+esc(x.name)+' 动作动图"><span class="ad-gif-tag">动图</span></div>'+
+      '<div class="ad-note">动图看节奏，下面两张图是起始 / 结束姿势。</div>'
+      :
+      '<div class="ad-note">照这两张图的姿势顺序做，中间是动作轨迹。</div>')+
     '<div class="ad-pics">'+
       '<figure><img src="ex/'+esc(id)+'_0.jpg" alt=""><figcaption>起始</figcaption></figure>'+
       '<figure><img src="ex/'+esc(id)+'_1.jpg" alt=""><figcaption>结束</figcaption></figure>'+
     '</div>'+
-    '<div class="ad-note">照这两张图的姿势顺序做，中间是动作轨迹。</div>'+
     (x.desc?'<div class="ad-desc">'+esc(x.desc)+'</div>':'')+
     (x.cues&&x.cues.length?'<div class="ad-cues"><b>动作要点</b><ul>'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'');
   $('act-modal').classList.remove('hidden');
