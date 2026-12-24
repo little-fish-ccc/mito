@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261223c';
+const GYM_VERSION = '20261224b';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -105,9 +105,13 @@ const GIF_IDS = [
 /* ============ 状态 ============ */
 let gym = {
   custom: [], customWarm: [], customStretch: [],
-  plan: { date: '', warm: [], strength: [], cardio: [], course: [], stretch: [] },
-  logs: {}          // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
+  plans: {},         // 每天一份训练安排：{ 'YYYY-MM-DD': plan }
+  plan: null,        // 正在看的那一天 = plans[viewDate]（同一对象）
+  logs: {}           // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
 };
+let viewDate = todayStr();   // 正在安排的日期（默认今天，可提前排后面几天）
+let lastDay = todayStr();    // 上次见到「今天」是哪天，用来发现跨过十二点
+let midnightTimer = null;
 let currentTab = 'today';
 let selectedParts = [];
 let plans = null;
@@ -123,6 +127,24 @@ let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {
 let calView = null;   // 待办日历当前显示月份 {y, m(0-11)}
 let calSel = '';      // 日历里选中的日期
 
+function normPlan(p, d){
+  p = p && typeof p === 'object' ? p : {};
+  return {
+    date: d,
+    warm: Array.isArray(p.warm) ? p.warm : [],
+    strength: Array.isArray(p.strength) ? p.strength : [],
+    cardio: Array.isArray(p.cardio) ? p.cardio : [],
+    course: Array.isArray(p.course) ? p.course : [],
+    stretch: Array.isArray(p.stretch) ? p.stretch : []
+  };
+}
+/* 取（必要时建）某一天的安排，返回的正是 gym.plans[date] 本身 */
+function ensurePlan(d){
+  d = d || viewDate || todayStr();
+  if(!gym.plans || typeof gym.plans !== 'object' || Array.isArray(gym.plans)) gym.plans = {};
+  gym.plans[d] = normPlan(gym.plans[d], d);
+  return gym.plans[d];
+}
 function loadGym(){
   try{
     const raw = localStorage.getItem(GYM_KEY);
@@ -131,20 +153,104 @@ function loadGym(){
     if(o && Array.isArray(o.custom)) gym.custom = o.custom;
     if(o && Array.isArray(o.customWarm)) gym.customWarm = o.customWarm;
     if(o && Array.isArray(o.customStretch)) gym.customStretch = o.customStretch;
+    if(o && o.plans && typeof o.plans === 'object' && !Array.isArray(o.plans)){
+      Object.keys(o.plans).forEach(k=>{
+        if(/^\d{4}-\d{2}-\d{2}$/.test(k)) gym.plans[k] = normPlan(o.plans[k], k);
+      });
+    }
+    // 老数据只有一个 plan：按它自己的日期归位（没有日期就当今天的）
     if(o && o.plan && typeof o.plan === 'object'){
-      gym.plan = {
-        date: o.plan.date || '',
-        warm: Array.isArray(o.plan.warm) ? o.plan.warm : [],
-        strength: Array.isArray(o.plan.strength) ? o.plan.strength : [],
-        cardio: Array.isArray(o.plan.cardio) ? o.plan.cardio : [],
-        course: Array.isArray(o.plan.course) ? o.plan.course : [],
-        stretch: Array.isArray(o.plan.stretch) ? o.plan.stretch : []
-      };
+      const d = /^\d{4}-\d{2}-\d{2}$/.test(o.plan.date||'') ? o.plan.date : todayStr();
+      if(!gym.plans[d]) gym.plans[d] = normPlan(o.plan, d);
     }
     if(o && o.logs && typeof o.logs === 'object' && !Array.isArray(o.logs)) gym.logs = o.logs;
   }catch(e){}
 }
-function saveGym(){ try{ localStorage.setItem(GYM_KEY, JSON.stringify(gym)); }catch(e){} }
+function saveGym(){
+  try{
+    if(!gym.plans || typeof gym.plans !== 'object' || Array.isArray(gym.plans)) gym.plans = {};
+    if(viewDate && gym.plan) gym.plans[viewDate] = gym.plan;
+    localStorage.setItem(GYM_KEY, JSON.stringify({
+      custom: gym.custom, customWarm: gym.customWarm, customStretch: gym.customStretch,
+      plan: gym.plan, plans: gym.plans, logs: gym.logs
+    }));
+  }catch(e){}
+}
+
+/* 某天排了多少条；以及已经提前排好的日期（今天及以后） */
+function planItemCount(p){
+  if(!p) return 0;
+  return ['warm','strength','cardio','course','stretch'].reduce((n,k)=>n+((p[k]||[]).length),0);
+}
+function upcomingDates(){
+  const t = todayStr();
+  return Object.keys(gym.plans || {}).filter(k=>k >= t && planItemCount(gym.plans[k]) > 0).sort();
+}
+
+/* ============ 跨过十二点：前一日的方案自动清空 ============ */
+function purgeStalePlans(){
+  const t = todayStr();
+  let n = 0;
+  if(gym.plans) Object.keys(gym.plans).forEach(k=>{
+    if(k < t){ delete gym.plans[k]; n++; }
+  });
+  return n;
+}
+function rolloverIfNeeded(){
+  const t = todayStr();
+  if(t === lastDay) return false;
+  lastDay = t;
+  const removed = purgeStalePlans();
+  if(viewDate < t || !gym.plans[viewDate]) viewDate = t;
+  gym.plan = ensurePlan(viewDate);
+  saveGym();
+  renderToday(); renderCal();
+  syncDayInput();
+  if(removed) toast('新的一天，前一天的训练方案已清空');
+  return true;
+}
+function scheduleMidnight(){
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 3, 0);
+  const ms = Math.max(1000, next.getTime() - now.getTime());
+  clearTimeout(midnightTimer);
+  midnightTimer = setTimeout(()=>{ rolloverIfNeeded(); scheduleMidnight(); }, ms);
+}
+function setViewDate(d){
+  const t = todayStr();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d||'')){
+    d = t;
+  }
+  if(d < t){
+    toast('已经过去的日期不用排计划');
+    d = t;
+  }
+  viewDate = d;
+  gym.plan = ensurePlan(d);
+  syncDayInput();
+  renderToday();
+}
+function syncDayInput(){
+  const inp = $('plan-day');
+  if(inp){
+    inp.min = todayStr();
+    inp.value = viewDate;
+  }
+  const hint = $('day-hint');
+  if(hint){
+    const t = todayStr();
+    hint.textContent = viewDate === t ? ''
+      : (viewDate === addDays(t, 1) ? '明天' : (viewDate > t ? '提前排' : ''));
+  }
+  const backBtn = $('day-today-btn');
+  if(backBtn) backBtn.disabled = (viewDate === todayStr());
+}
+function addDays(d, n){
+  const p = String(d||'').split('-').map(Number);
+  const dt = new Date(p[0], (p[1]||1)-1, p[2]||1);
+  dt.setDate(dt.getDate() + n);
+  return dt.getFullYear() + '-' + ('0'+(dt.getMonth()+1)).slice(-2) + '-' + ('0'+dt.getDate()).slice(-2);
+}
 
 /* ============ 工具 ============ */
 function matchParts(parts, sel){
@@ -277,11 +383,15 @@ function applyPlan(which){
   const strength = (src.strength||[]).map(x=>mk('strength', x));
   const cardio = (src.cardio||[]).map(x=>makeTodayItem('cardio', x, 'B'));
   const stretch = (src.stretch||[]).map(x=>mk('stretch', x));
-  const keepCourse = (gym.plan.date === todayStr()) ? (gym.plan.course||[]) : [];
-  gym.plan = { date: todayStr(), warm, strength, cardio, course: keepCourse, stretch };
+  const d = viewDate || todayStr();
+  const old = gym.plans && gym.plans[d];
+  const keepCourse = old ? (old.course || []) : [];
+  if(!gym.plans) gym.plans = {};
+  gym.plans[d] = { date: d, warm, strength, cardio, course: keepCourse, stretch };
+  gym.plan = gym.plans[d];
   saveGym();
   renderToday();
-  toast('已生成今日训练');
+  toast(d === todayStr() ? '已生成今日训练' : '已生成 ' + d + ' 的训练');
   const el = $('today-plan');
   if(el && el.scrollIntoView) try{ el.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
 }
@@ -462,39 +572,53 @@ function findGuide(item){
 }
 
 function renderToday(){
-  const p = gym.plan || {date:'',warm:[],strength:[],cardio:[],course:[],stretch:[]};
-  $('plan-date').textContent = p.date ? ('· ' + p.date) : '';
+  if(!gym.plans || typeof gym.plans !== 'object' || Array.isArray(gym.plans)) gym.plans = {};
+  if(!viewDate) viewDate = todayStr();
+  if(!gym.plan || gym.plan.date !== viewDate) gym.plan = ensurePlan(viewDate);
+  const p = gym.plan || ensurePlan(viewDate);
+  const t0 = todayStr();
+  const isToday = (viewDate === t0);
+  const titleEl = $('today-title');
+  if(titleEl) titleEl.textContent = isToday ? '今日训练'
+    : (viewDate === addDays(t0,1) ? '明天训练' : (viewDate + ' 训练'));
+  $('plan-date').textContent = isToday ? '' : (viewDate === addDays(t0,1) ? '· 明天' : '· 提前排');
   const box = $('today-plan');
   const has = (p.warm&&p.warm.length) || (p.strength&&p.strength.length) ||
               (p.cardio&&p.cardio.length) || (p.course&&p.course.length) ||
               (p.stretch&&p.stretch.length);
   if(!has){
-    box.innerHTML = '<div class="empty">还没有今日计划 —— 上面选部位，点「给我两套方案」</div>';
+    const up = upcomingDates().filter(k=>k !== viewDate);
+    box.innerHTML = '<div class="empty">'+
+      (isToday ? '还没有今日计划 —— 上面选部位，点「给我两套方案」'
+               : '这一天还没有安排 —— 上面选部位，点「给我两套方案」')+
+      (up.length ? '<div class="day-upcoming">已提前排好：'+up.map(k=>k.slice(5)).join('、')+'（点上面日期切过去看）</div>' : '')+
+      '</div>';
     return;
   }
   const html = [];
+  const dayWord = isToday ? '今天' : '这一天';
 
   // 热身
   html.push('<div class="plan-sec"><div class="ps-title">🔥 热身</div>');
-  if(!p.warm || !p.warm.length) html.push('<div class="empty small">今天还没有安排</div>');
+  if(!p.warm || !p.warm.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.warm.forEach((it,i)=>html.push(todayRow('warm', it, i)));
   html.push('</div>');
 
   // 力量
   html.push('<div class="plan-sec"><div class="ps-title">🏋️ 力量</div>');
-  if(!p.strength || !p.strength.length) html.push('<div class="empty small">今天还没有安排</div>');
+  if(!p.strength || !p.strength.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.strength.forEach((it,i)=>html.push(todayRow('strength', it, i)));
   html.push('</div>');
 
   // 有氧
   html.push('<div class="plan-sec"><div class="ps-title">🏃 有氧</div>');
-  if(!p.cardio || !p.cardio.length) html.push('<div class="empty small">今天还没有安排</div>');
+  if(!p.cardio || !p.cardio.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.cardio.forEach((it,i)=>html.push(todayRow('cardio', it, i)));
   html.push('</div>');
 
   // 课程
   html.push('<div class="plan-sec"><div class="ps-title">🎟️ 课程（可选）</div>');
-  if(!p.course || !p.course.length) html.push('<div class="empty small">今天不上课</div>');
+  if(!p.course || !p.course.length) html.push('<div class="empty small">'+dayWord+'不上课</div>');
   else p.course.forEach((it,i)=>{
     html.push('<div class="plan-item'+(it.done?' done':'')+'" data-kind="course" data-i="'+i+'">'+
       '<button class="pi-chk" type="button">✓</button>'+
@@ -510,21 +634,27 @@ function renderToday(){
 
   // 拉伸
   html.push('<div class="plan-sec"><div class="ps-title">🧘 拉伸</div>');
-  if(!p.stretch || !p.stretch.length) html.push('<div class="empty small">今天还没有安排</div>');
+  if(!p.stretch || !p.stretch.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.stretch.forEach((it,i)=>html.push(todayRow('stretch', it, i)));
   html.push('</div>');
 
-  // 打卡栏：点「今日已完成」才写进打卡记录
+  // 打卡栏：点「今日已完成」才写进打卡记录（只有今天能打卡）
   const kindsAll = ['warm','strength','cardio','course','stretch'];
   const totalN = kindsAll.reduce((n,k)=>n+((p[k]||[]).length),0);
   const doneN = kindsAll.reduce((n,k)=>n+((p[k]||[]).filter(x=>x.done).length),0);
   const todayK = todayStr();
   const logged = !!(gym.logs && gym.logs[todayK]);
-  html.push('<div class="checkin-bar">'+
-    '<button type="button" class="primary-btn" id="finish-plan">'+(logged ? '🔄 更新今日打卡' : '✅ 今日已完成 · 打卡')+'</button>'+
-    (logged ? '<button type="button" class="mini-btn danger" id="undo-checkin">撤销今日打卡</button>' : '')+
-    '<div class="checkin-note">'+ (logged ? '今日已打卡 · ' : '') +'已勾 '+doneN+' / '+totalN+' 项（未勾的记为没做）</div>'+
-    '</div>');
+  if(isToday){
+    html.push('<div class="checkin-bar">'+
+      '<button type="button" class="primary-btn" id="finish-plan">'+(logged ? '🔄 更新今日打卡' : '✅ 今日已完成 · 打卡')+'</button>'+
+      (logged ? '<button type="button" class="mini-btn danger" id="undo-checkin">撤销今日打卡</button>' : '')+
+      '<div class="checkin-note">'+ (logged ? '今日已打卡 · ' : '') +'已勾 '+doneN+' / '+totalN+' 项（未勾的记为没做）</div>'+
+      '</div>');
+  }else{
+    html.push('<div class="checkin-bar">'+
+      '<div class="checkin-note">这是 '+esc(viewDate)+' 的安排，到那天再打卡（已勾 '+doneN+' / '+totalN+' 项）</div>'+
+      '</div>');
+  }
 
   box.innerHTML = html.join('');
 
@@ -572,6 +702,7 @@ function renderToday(){
 
 /* ============ 打卡（今日已完成 → 写入打卡记录） ============ */
 function doCheckin(){
+  if(viewDate !== todayStr()){ toast('只能给今天打卡'); return; }
   const p = gym.plan || {};
   const kinds = ['warm','strength','cardio','course','stretch'];
   const total = kinds.reduce((n,k)=>n+((p[k]||[]).length), 0);
@@ -912,6 +1043,12 @@ function closeGuide(){
 function bindGym(){
   document.querySelectorAll('#gym-tabs button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   $('gen-plans').onclick = genPlans;
+  const dayInp = $('plan-day');
+  if(dayInp) dayInp.onchange = ()=>{ setViewDate(dayInp.value); };
+  const dayBtn = $('day-today-btn');
+  if(dayBtn) dayBtn.onclick = ()=>{ setViewDate(todayStr()); toast('回到今天'); };
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) rolloverIfNeeded(); });
+  window.addEventListener('focus', ()=>{ rolloverIfNeeded(); });
   $('base-search').addEventListener('input', e=>{ baseQuery = e.target.value; renderBase(); });
   $('add-custom').onclick = ()=>openCustom(null);
   $('cm-add-step').onclick = ()=>{ $('cm-steps').insertAdjacentHTML('beforeend', stepRow(null)); bindStepRows(); };
@@ -938,10 +1075,16 @@ function bindGym(){
 
 /* ============ 启动 ============ */
 loadGym();
+purgeStalePlans();          // 前一日的安排过十二点自动清空
+viewDate = todayStr();
+lastDay = todayStr();
+gym.plan = ensurePlan(viewDate);
 bindGym();
+syncDayInput();
 renderPartChips();
 renderToday();
 renderBase();
 renderCustom();
 renderCal();
 switchTab('today');
+scheduleMidnight();
