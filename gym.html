@@ -6,14 +6,14 @@
 <title>ATP 车间 · 今日训练</title>
 <meta name="description" content="今日训练 · 基础动作库 · 我的动作库">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261226b">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261226b">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261226b">
+<link rel="manifest" href="manifest.json?v=20261226c">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261226c">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261226c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ATP 车间">
-<link rel="stylesheet" href="style.css?v=20261226b">
-<link rel="stylesheet" href="gym.css?v=20261226b">
+<link rel="stylesheet" href="style.css?v=20261226c">
+<link rel="stylesheet" href="gym.css?v=20261226c">
 </head>
 <body>
 <header class="app-header gym-header">
@@ -88,9 +88,9 @@
   <div class="modal-box edit-box">
     <div class="modal-title" id="cm-title">新建动作</div>
     <input id="cm-name" type="text" placeholder="动作名称，如 杠铃卧推">
-    <div class="form-label">类型（录错地方可以直接在这里改，保存后自动移过去）</div>
+    <div class="form-label">类型</div>
     <div class="chips small" id="cm-kind"></div>
-    <div class="form-label">锻炼部位（可多选）</div>
+    <div class="form-label">锻炼部位</div>
     <div class="chips small" id="cm-parts"></div>
     <div class="form-label">肌群</div>
     <input id="cm-muscles" type="text" placeholder="如 胸大肌、三角肌前束">
@@ -99,18 +99,17 @@
       <div><div class="form-label">组数</div><input id="cm-sets" type="number" min="1" placeholder="4"></div>
       <div><div class="form-label">每组次数</div><input id="cm-reps" type="text" placeholder="8-10"></div>
     </div>
-    <div class="form-label">动作图片 / 动图 / 实况图（可选，可多张）</div>
+    <div class="form-label">图片 / 动图 / 实况</div>
     <div class="cm-pic-row">
       <input id="cm-pic-file" type="file" accept="image/*,video/*" multiple>
       <button type="button" class="mini-btn" id="cm-pic-clear">清除</button>
     </div>
     <div id="cm-pic-preview" class="cm-pic-preview"></div>
-    <div class="cm-pic-hint">静图 / GIF / 视频都行，可以一次选多张。动图和视频自动循环播放；实况图＝一张图 + 一段视频（可一次选两个，也可分两次选）。卡片缩略用第 1 张，详情全部显示，指引倒计时并排播前 2 张。</div>
-    <div class="form-label">注意什么（每行一条）</div>
+    <div class="form-label">注意什么</div>
     <textarea id="cm-do" rows="2" placeholder="肩胛收紧，脚踩实"></textarea>
-    <div class="form-label">避免什么（每行一条）</div>
+    <div class="form-label">避免什么</div>
     <textarea id="cm-avoid" rows="2" placeholder="不要耸肩"></textarea>
-    <div class="form-label">跟练指引（可选，每步可设倒计时秒数）</div>
+    <div class="form-label">跟练指引</div>
     <div id="cm-steps"></div>
     <button class="add-line" id="cm-add-step" type="button">＋ 添加一步</button>
     <div class="modal-actions">
@@ -156,7 +155,7 @@
 
 <div class="toast hidden" id="toast"></div>
 
-<script src="gym.js?v=20261226b"></script>
+<script src="gym.js?v=20261226c"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
