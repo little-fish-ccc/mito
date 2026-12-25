@@ -114,6 +114,8 @@ section.hidden{display:none}
 .form-row > div{min-width:0}
 .add-line{width:100%;padding:9px;border:1px dashed var(--line2);border-radius:10px;
   background:var(--card2);color:var(--sub);font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:8px}
+.cm-step-actions{display:flex;gap:8px}
+.cm-step-actions .add-line{flex:1 1 0;margin-bottom:8px}
 .cm-step{display:grid;grid-template-columns:1fr 56px 32px;gap:6px;margin-bottom:6px;align-items:center}
 .cm-step input{margin-bottom:0 !important}
 .cm-step-del{border:none;background:none;color:var(--bad);font-size:14px;cursor:pointer}
