@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261227a';
+const GYM_VERSION = '20261227b';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -951,6 +951,7 @@ function recListHtml(list){
 function recBoxHtml(id, src, def){
   def = def || {};
   return '<div class="rec-box" data-rec-id="'+esc(id)+'" data-rec-src="'+esc(src)+'">'+
+    '<div class="rec-title">历史记录</div>'+
     '<div class="rec-form">'+
       '<input class="rec-weight" type="text" placeholder="重量" value="'+esc(def.weight||'')+'">'+
       '<input class="rec-sets" type="number" min="1" placeholder="组数" value="'+esc(def.sets||'')+'">'+
@@ -1045,7 +1046,7 @@ function openDetailById(kind, id, src){
   }
 }
 
-function openCustomDetail(x, kind){
+function openCustomDetail(x, kind, focusRec){
   const label = kind==='warm' ? '热身' : (kind==='stretch' ? '拉伸' : '力量');
   const meta = itemMeta(x);
   const doList = (x.notesDo||[]).filter(Boolean);
@@ -1064,6 +1065,10 @@ function openCustomDetail(x, kind){
   $('act-modal').classList.remove('hidden');
   bindRecBox($('act-body').querySelector('.rec-box'));
   kickMedia($('act-body'));
+  if(focusRec){
+    const rb = $('act-body').querySelector('.rec-box');
+    if(rb && rb.scrollIntoView) try{ rb.scrollIntoView({block:'center'}); }catch(e){}
+  }
 }
 
 /* --- 方案（两套方案）里的条目 --- */
@@ -1605,12 +1610,24 @@ function renderCustom(){
         '<div class="cus-sub">'+esc([x.weight, x.sets?x.sets+'组':'', x.reps?'× '+x.reps:''].filter(Boolean).join(' · ')||'—')+'</div>'+
       '</div>'+
       '<div class="cus-ops">'+
+        '<button class="mini-btn" type="button" data-op="rec">记录</button>'+
         '<button class="mini-btn" type="button" data-op="edit">编辑</button>'+
         '<button class="mini-btn danger" type="button" data-op="del">删</button>'+
       '</div></div>').join('');
   kickMedia(box);
   box.querySelectorAll('.cus-card').forEach(card=>{
     const id = card.dataset.id;
+    // 点卡片主体也能看详情（记录区在详情里）
+    card.onclick = (e)=>{
+      if(e.target.closest('.cus-ops')) return;
+      const x = customListByKind(mineType).find(a=>a.id===id);
+      if(x) openCustomDetail(x, mineType);
+    };
+    card.querySelector('[data-op="rec"]').onclick = (e)=>{
+      e.stopPropagation();
+      const x = customListByKind(mineType).find(a=>a.id===id);
+      if(x) openCustomDetail(x, mineType, true);
+    };
     card.querySelector('[data-op="edit"]').onclick = ()=>openCustom(id, mineType);
     card.querySelector('[data-op="del"]').onclick = ()=>{
       if(confirm('删除这个动作？')){
