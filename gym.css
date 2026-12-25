@@ -301,11 +301,22 @@ section.hidden{display:none}
 /* 动作历史记录（详情里：上面录入，下面历史） */
 .rec-box{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line2)}
 .rec-title{font-size:12px;font-weight:800;color:var(--text);margin:0 0 7px}
-.rec-form{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-.rec-form input{width:100%;box-sizing:border-box;border:1px solid var(--line2);border-radius:10px;
-  padding:9px 10px;font-size:12.5px;background:var(--card2);color:var(--text)}
+.rec-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+/* 三个录入框统一 40px 高、等宽：style.css 的 .modal-box input[type=text] 会把文字框撑高，
+   number 输入框的默认宽度又会把网格列撑歪，iOS 的 number / date 各有默认高度。
+   详情里的录入区在 #act-modal，编辑记录在 #rec-modal，两个都要压住。 */
+#act-modal .rec-form input, #rec-modal .rec-form input{width:100%;min-width:0;box-sizing:border-box;
+  height:40px;min-height:0;margin:0;padding:0 10px;
+  border:1px solid var(--line2);border-radius:10px;background:var(--card2);
+  color:var(--text);font-size:12.5px;font-family:inherit;line-height:normal;
+  -webkit-appearance:none;appearance:none;display:block}
+#act-modal .rec-form input[type=number]::-webkit-inner-spin-button,
+#act-modal .rec-form input[type=number]::-webkit-outer-spin-button,
+#rec-modal .rec-form input[type=number]::-webkit-inner-spin-button,
+#rec-modal .rec-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .rec-form .rec-date{grid-column:1 / 3}
-.rec-form .rec-add{grid-column:3 / 4;border:none;border-radius:10px;padding:9px 4px;cursor:pointer;
+.rec-form .rec-add{grid-column:3 / 4;border:none;border-radius:10px;padding:0 4px;height:40px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
   background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff;font-size:12.5px;font-weight:800}
 .rec-edit-form .rec-date{grid-column:1 / -1}
 .rec-list{margin-top:8px;display:flex;flex-direction:column;gap:6px}
