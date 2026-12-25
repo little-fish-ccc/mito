@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261224b';
+const GYM_VERSION = '20261225a';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -14,7 +14,7 @@ function toast(msg){
   toastTimer=setTimeout(()=>el.classList.add('hidden'),1600);
 }
 
-const PARTS = ['胸','背','腿','肩','手臂','核心','全身','有氧'];
+const PARTS = ['胸','背','腿','臀','肩','手臂','核心','全身','有氧'];
 
 /* ============ 基础动作库 ============ */
 const BASE = [
@@ -33,11 +33,11 @@ const BASE = [
   {id:'b_db_row',name:'单臂哑铃划船',part:['背'],muscles:'背阔肌、菱形肌',type:'strength',desc:'单手练背，找背的发力感。',cues:['一腿跪凳，另一脚撑地','拉到腰侧，想象用肘找腰']},
 
   /* 腿 */
-  {id:'b_squat',name:'杠铃深蹲',part:['腿'],muscles:'股四头肌、臀大肌、核心',type:'strength',desc:'下肢王牌复合动作。',cues:['脚与肩同宽，脚尖微外八','膝盖跟随脚尖方向','下蹲至大腿与地面平行']},
-  {id:'b_legpress',name:'腿举',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'安全的练腿器械。',cues:['脚掌踩实踏板，膝盖不要内扣','下放至 90°，别让腰离开靠垫']},
-  {id:'b_rdl',name:'罗马尼亚硬拉',part:['腿','背'],muscles:'腘绳肌、臀大肌、竖脊肌',type:'strength',desc:'练臀腿后链。',cues:['膝微屈，屈髋向后坐','杠铃贴着大腿下滑','感到大腿后侧拉伸即可起身']},
+  {id:'b_squat',name:'杠铃深蹲',part:['腿','臀'],muscles:'股四头肌、臀大肌、核心',type:'strength',desc:'下肢王牌复合动作。',cues:['脚与肩同宽，脚尖微外八','膝盖跟随脚尖方向','下蹲至大腿与地面平行']},
+  {id:'b_legpress',name:'腿举',part:['腿','臀'],muscles:'股四头肌、臀大肌',type:'strength',desc:'安全的练腿器械。',cues:['脚掌踩实踏板，膝盖不要内扣','下放至 90°，别让腰离开靠垫']},
+  {id:'b_rdl',name:'罗马尼亚硬拉',part:['腿','背','臀'],muscles:'腘绳肌、臀大肌、竖脊肌',type:'strength',desc:'练臀腿后链。',cues:['膝微屈，屈髋向后坐','杠铃贴着大腿下滑','感到大腿后侧拉伸即可起身']},
   {id:'b_legcurl',name:'腿弯举',part:['腿'],muscles:'腘绳肌',type:'strength',desc:'孤立大腿后侧。',cues:['臀部贴紧垫子，别借力','动作慢，顶峰停一秒']},
-  {id:'b_split_squat',name:'保加利亚分腿蹲',part:['腿'],muscles:'股四头肌、臀大肌',type:'strength',desc:'单腿练花瓣，稳定性要求高。',cues:['前腿膝盖不要内扣','重心放在前脚，后脚只是支撑']},
+  {id:'b_split_squat',name:'保加利亚分腿蹲',part:['腿','臀'],muscles:'股四头肌、臀大肌',type:'strength',desc:'单腿练花瓣，稳定性要求高。',cues:['前腿膝盖不要内扣','重心放在前脚，后脚只是支撑']},
 
   /* 肩 */
   {id:'b_shoulder_press',name:'哑铃肩推',part:['肩'],muscles:'三角肌前束、三角肌中束、肱三头肌',type:'strength',desc:'练肩围度的主力。',cues:['核心收紧，别塌腰','推起时手肘不要完全锁死','下放到耳边两侧']},
@@ -68,11 +68,11 @@ const WARM_BASE = [
   {id:'w_highknee',name:'高抬腿',part:['全身','腿'],muscles:'髋屈肌、股四头肌、心肺',type:'warm',desc:'20~30 秒，带动下肢。',cues:['大腿抬到与地面平行','落地轻，不要砸地']},
   {id:'w_armcircle',name:'手臂环绕',part:['肩','手臂'],muscles:'三角肌、肩袖',type:'warm',desc:'前后各 10 圈，打开肩关节。',cues:['从小圈逐渐放大','速度慢，有控制']},
   {id:'w_shoulder',name:'肩部绕环',part:['肩'],muscles:'斜方肌、三角肌',type:'warm',desc:'双肩前后各绕 10 圈。',cues:['先向上提肩，再向后绕','别耸肩太久，保持呼吸']},
-  {id:'w_hip',name:'髋关节环绕',part:['腿','核心'],muscles:'髋关节、臀',type:'warm',desc:'单腿绕环，左右各 8 圈。',cues:['重心放在支撑腿','骨盆保持稳定']},
+  {id:'w_hip',name:'髋关节环绕',part:['腿','臀','核心'],muscles:'髋关节、臀',type:'warm',desc:'单腿绕环，左右各 8 圈。',cues:['重心放在支撑腿','骨盆保持稳定']},
   {id:'w_catcow',name:'猫牛式',part:['背','核心'],muscles:'竖脊肌、核心',type:'warm',desc:'活动脊柱，10 次。',cues:['吸气塌腰抬头，呼气拱背收腹','动作跟着呼吸走']},
-  {id:'w_lunge',name:'动态弓步走',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'左右交替，各 8 步。',cues:['前膝别超过脚尖太多','躯干保持直立']},
+  {id:'w_lunge',name:'动态弓步走',part:['腿','臀'],muscles:'股四头肌、臀大肌',type:'warm',desc:'左右交替，各 8 步。',cues:['前膝别超过脚尖太多','躯干保持直立']},
   {id:'w_twist',name:'躯干旋转',part:['背','核心'],muscles:'腹斜肌、胸椎',type:'warm',desc:'左右各 10 次，打开胸椎。',cues:['双脚站稳，转动来自胸椎','手臂放松跟着甩']},
-  {id:'w_squat',name:'徒手深蹲热身',part:['腿'],muscles:'股四头肌、臀大肌',type:'warm',desc:'10~15 个，不追求重量。',cues:['空手做，动作幅度做满','膝盖跟脚尖同向']},
+  {id:'w_squat',name:'徒手深蹲热身',part:['腿','臀'],muscles:'股四头肌、臀大肌',type:'warm',desc:'10~15 个，不追求重量。',cues:['空手做，动作幅度做满','膝盖跟脚尖同向']},
   {id:'w_band',name:'弹力带肩外旋',part:['肩'],muscles:'肩袖、三角肌后束',type:'warm',desc:'左右各 12 次，激活肩袖。',cues:['大臂夹紧身体，只转小臂','用轻阻力，别抢速度']}
 ];
 
@@ -82,7 +82,7 @@ const STRETCH_BASE = [
   {id:'s_lat',name:'背阔肌拉伸',part:['背'],muscles:'背阔肌',type:'stretch',desc:'举手扶柱，身体向后坐，每侧 30 秒。',cues:['手臂伸直贴耳','重心向后，髋部下沉']},
   {id:'s_ham',name:'站姿腘绳肌拉伸',part:['腿'],muscles:'腘绳肌',type:'stretch',desc:'一脚前伸勾脚，屈髋俯身，每侧 30 秒。',cues:['膝盖微屈，别锁死','背挺直，从髋部折下去']},
   {id:'s_quad',name:'股四头肌拉伸',part:['腿'],muscles:'股四头肌',type:'stretch',desc:'站姿拉脚，每侧 30 秒。',cues:['双膝并拢，骨盆不前倾','扶着墙保持平衡']},
-  {id:'s_glute',name:'坐姿臀部拉伸',part:['腿'],muscles:'臀大肌、梨状肌',type:'stretch',desc:'坐姿抱腿，每侧 30 秒。',cues:['背部挺直，不要弓腰','把腿往胸口方向收']},
+  {id:'s_glute',name:'坐姿臀部拉伸',part:['腿','臀'],muscles:'臀大肌、梨状肌',type:'stretch',desc:'坐姿抱腿，每侧 30 秒。',cues:['背部挺直，不要弓腰','把腿往胸口方向收']},
   {id:'s_calf',name:'小腿拉伸',part:['腿'],muscles:'小腿三头肌',type:'stretch',desc:'推墙拉小腿，每侧 30 秒。',cues:['后腿伸直、脚跟踩实','脚尖朝正前方']},
   {id:'s_tricep',name:'三头肌拉伸',part:['手臂'],muscles:'肱三头肌',type:'stretch',desc:'举手过头屈肘，每侧 30 秒。',cues:['另一只手轻拉肘部','头不要前倾']},
   {id:'s_cross',name:'交叉肩拉伸',part:['肩'],muscles:'三角肌后束',type:'stretch',desc:'手臂横过胸前，每侧 30 秒。',cues:['手臂贴住身体压向胸口','不要耸肩']},
@@ -122,6 +122,7 @@ let mineType = 'strength';   // strength | warm | stretch
 let editingId = null;
 let editingKind = 'strength';
 let cmParts = [];
+let cmPic = null;   // 编辑弹窗里正在选的图片/GIF/视频（草稿）：{kind, img:{ref?,file?,url,type,name}, video:{...}, changed, orig}
 let guideTimer = null, guideSteps = [], guideIdx = 0;
 let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {scope:'today',kind,i}
 let calView = null;   // 待办日历当前显示月份 {y, m(0-11)}
@@ -291,6 +292,278 @@ function renderPartChips(){
   });
 }
 
+/* ============ 我的库：图片 / GIF 动图 / 实况图（IndexedDB 存文件，页面里自动播放） ============ */
+const GYM_FILE_DB = 'mito_gym_files';
+const PIC_MAX = 40 * 1024 * 1024;    // 单个文件上限 40MB
+const PIC_KIND_LABEL = { img:'图片', gif:'动图', video:'视频', live:'实况' };
+let fileDb = null;
+const fileUrls = {};     // ref -> blob: / data: （页面渲染直接用）
+const memFiles = {};     // 没有 IndexedDB 时的兜底（只在本次会话有效）
+
+function hasIdb(){
+  try{ return typeof indexedDB !== 'undefined' && !!indexedDB && typeof indexedDB.open === 'function'; }
+  catch(e){ return false; }
+}
+function openFileDb(){
+  return new Promise((res, rej)=>{
+    if(!hasIdb()) return rej(new Error('no idb'));
+    if(fileDb) return res(fileDb);
+    let rq;
+    try{ rq = indexedDB.open(GYM_FILE_DB, 1); }catch(e){ return rej(e); }
+    rq.onupgradeneeded = ()=>{ const db = rq.result; if(!db.objectStoreNames.contains('files')) db.createObjectStore('files', {keyPath:'ref'}); };
+    rq.onsuccess = ()=>{ fileDb = rq.result; res(fileDb); };
+    rq.onerror = ()=>rej(rq.error || new Error('idb open failed'));
+  });
+}
+function idbPutFile(rec){
+  return openFileDb().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction('files','readwrite');
+    tx.objectStore('files').put(rec);
+    tx.oncomplete = ()=>res(true);
+    tx.onerror = ()=>rej(tx.error || new Error('idb put failed'));
+    tx.onabort = ()=>rej(tx.error || new Error('idb put aborted'));
+  }));
+}
+function idbGetFile(ref){
+  return openFileDb().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction('files','readonly');
+    const rq = tx.objectStore('files').get(ref);
+    rq.onsuccess = ()=>res(rq.result || null);
+    rq.onerror = ()=>rej(rq.error || new Error('idb get failed'));
+  }));
+}
+function idbDelFile(ref){
+  return openFileDb().then(db=>new Promise((res, rej)=>{
+    const tx = db.transaction('files','readwrite');
+    tx.objectStore('files').delete(ref);
+    tx.oncomplete = ()=>res(true);
+    tx.onerror = ()=>rej(tx.error || new Error('idb del failed'));
+  }));
+}
+function readAsDataUrl(blob){
+  return new Promise(res=>{
+    try{
+      const fr = new FileReader();
+      fr.onload = ()=>res(String(fr.result || ''));
+      fr.onerror = ()=>res('');
+      fr.readAsDataURL(blob);
+    }catch(e){ res(''); }
+  });
+}
+/* blob → 可渲染的 address（优先 blob:，环境不支持就用 data:） */
+async function urlForBlob(blob){
+  if(typeof blob === 'string') return blob;
+  try{
+    if(typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function'){
+      const u = URL.createObjectURL(blob);
+      if(u) return u;
+    }
+  }catch(e){}
+  return await readAsDataUrl(blob);
+}
+function newFileRef(tag){
+  return 'g' + tag + Date.now().toString(36) + Math.floor(Math.random()*46656).toString(36);
+}
+async function saveFileBlob(ref, file){
+  const rec = { ref: ref, blob: file, name: file.name || '', type: file.type || '' };
+  let ok = false;
+  if(hasIdb()){
+    try{ await idbPutFile(rec); ok = true; }catch(e){ ok = false; }
+  }
+  if(!ok) memFiles[ref] = rec;
+  fileUrls[ref] = await urlForBlob(file);
+  return fileUrls[ref];
+}
+async function loadFileUrl(ref){
+  if(fileUrls[ref]) return fileUrls[ref];
+  let rec = memFiles[ref] || null;
+  if(!rec && hasIdb()){
+    try{ rec = await idbGetFile(ref); }catch(e){ rec = null; }
+  }
+  if(rec && rec.blob){ fileUrls[ref] = await urlForBlob(rec.blob); }
+  return fileUrls[ref] || '';
+}
+function picRefs(pic){
+  const out = [];
+  if(!pic) return out;
+  if(pic.imgRef) out.push(pic.imgRef);
+  if(pic.videoRef) out.push(pic.videoRef);
+  return out;
+}
+function eachCustomItem(fn){
+  [gym.custom, gym.customWarm, gym.customStretch].forEach(list=>(list||[]).forEach(fn));
+}
+function allPicRefs(){
+  const out = [];
+  eachCustomItem(x=>{ picRefs(x && x.pic).forEach(r=>{ if(out.indexOf(r) < 0) out.push(r); }); });
+  return out;
+}
+/* 没有 IndexedDB 的环境：把图片以 data: 形式塞进记录里，至少刷新不丢 */
+function primeInlinePicData(){
+  eachCustomItem(x=>{
+    const p = x && x.pic; if(!p) return;
+    if(p.imgRef && p.imgData && !fileUrls[p.imgRef]) fileUrls[p.imgRef] = p.imgData;
+    if(p.videoRef && p.videoData && !fileUrls[p.videoRef]) fileUrls[p.videoRef] = p.videoData;
+  });
+}
+async function hydrateGymFiles(){
+  const refs = allPicRefs();
+  if(!refs.length) return 0;
+  let n = 0;
+  for(let i=0;i<refs.length;i++){ const u = await loadFileUrl(refs[i]); if(u) n++; }
+  if(currentTab === 'mine') renderCustom();
+  renderToday();
+  return n;
+}
+/* 删掉没被任何动作引用的图片文件 */
+async function dropUnusedFiles(oldPic){
+  const used = allPicRefs();
+  const olds = picRefs(oldPic).filter(r=>used.indexOf(r) < 0);
+  for(let i=0;i<olds.length;i++){
+    const r = olds[i];
+    if(hasIdb()){ try{ await idbDelFile(r); }catch(e){} }
+    delete memFiles[r]; delete fileUrls[r];
+  }
+}
+
+/* --- 渲染：小缩略图 / 大图 / 弹窗预览 --- */
+function picKindOf(pic){ return (pic && PIC_KIND_LABEL[pic.kind]) ? pic.kind : ((pic && pic.videoRef) ? 'video' : 'img'); }
+function picUrlsOf(pic){
+  return {
+    kind: picKindOf(pic),
+    img: pic && pic.imgRef ? (fileUrls[pic.imgRef] || pic.imgData || '') : '',
+    video: pic && pic.videoRef ? (fileUrls[pic.videoRef] || pic.videoData || '') : ''
+  };
+}
+function picElHtml(u, size){
+  const cls = size === 'thumb' ? 'pic-thumb' : 'pic-big';
+  const v = u.video, i = u.img;
+  const vattr = ' autoplay loop muted playsinline preload="'+(size==='thumb'?'metadata':'auto')+'"';
+  if(v && (u.kind === 'video' || u.kind === 'live')){
+    return '<video class="'+cls+'" src="'+esc(v)+'"'+(i?' poster="'+esc(i)+'"':'')+vattr+'></video>';
+  }
+  if(i) return '<img class="'+cls+'" src="'+esc(i)+'" alt="">';
+  if(v) return '<video class="'+cls+'" src="'+esc(v)+'"'+vattr+'></video>';
+  return '';
+}
+function picThumbHtml(pic, cls){
+  if(!pic) return '';
+  const c = cls || 'cus-pic';
+  const u = picUrlsOf(pic);
+  const inner = picElHtml(u, 'thumb');
+  if(!inner) return '<div class="'+c+' cus-pic-empty">图</div>';
+  return '<div class="'+c+'">'+inner+
+    (u.kind==='gif'||u.kind==='video'||u.kind==='live' ? '<span class="pic-dot">'+PIC_KIND_LABEL[u.kind]+'</span>' : '')+
+    '</div>';
+}
+function picDetailHtml(pic){
+  if(!pic) return '';
+  const u = picUrlsOf(pic);
+  const inner = picElHtml(u, 'big');
+  if(!inner) return '<div class="ad-note">图片还没载入，等一下或重新打开</div>';
+  return '<div class="ad-gif ad-pic"><div class="ad-pic-frame">'+inner+
+    '<span class="ad-gif-tag">'+PIC_KIND_LABEL[u.kind]+'</span></div>'+
+    (u.kind==='gif'||u.kind==='video'||u.kind==='live' ? '<div class="ad-note">'+
+      (u.kind==='gif' ? '动图会自动循环播放。' : '视频 / 实况会自动循环播放。')+'</div>' : '')+
+    '</div>';
+}
+
+/* --- 编辑弹窗：选择 / 预览 / 清除 --- */
+function picDraftFromPic(pic){
+  if(!pic) return null;
+  const u = picUrlsOf(pic);
+  return {
+    kind: u.kind,
+    img: pic.imgRef ? { ref:pic.imgRef, url:u.img, type:pic.imgType||'', name:pic.imgName||'' } : null,
+    video: pic.videoRef ? { ref:pic.videoRef, url:u.video, type:pic.videoType||'', name:pic.videoName||'' } : null,
+    changed: false,
+    orig: pic
+  };
+}
+function renderCmPicPreview(){
+  const box = $('cm-pic-preview');
+  if(!box) return;
+  if(!cmPic){ box.innerHTML = '<div class="cm-pic-none">还没有图片</div>'; return; }
+  const u = { kind: cmPic.kind, img: cmPic.img ? cmPic.img.url : '', video: cmPic.video ? cmPic.video.url : '' };
+  const inner = picElHtml(u, 'big');
+  if(!inner){ box.innerHTML = '<div class="cm-pic-none">图片读取中…</div>'; return; }
+  const names = [cmPic.img && cmPic.img.name, cmPic.video && cmPic.video.name].filter(Boolean).join(' + ');
+  box.innerHTML = '<div class="ad-pic-frame">'+inner+
+    '<span class="ad-gif-tag">'+PIC_KIND_LABEL[cmPic.kind]+'</span></div>'+
+    '<div class="cm-pic-info">'+esc(names || '已选图片')+'</div>';
+}
+function clearCmPic(){
+  cmPic = null;
+  const inp = $('cm-pic-file');
+  if(inp) try{ inp.value = ''; }catch(e){}
+  renderCmPicPreview();
+}
+/* 选文件：一张静图 → 图片；GIF → 动图；一段视频 → 视频；图 + 视频 → 实况 */
+async function onPickPicFiles(fileList){
+  const files = Array.prototype.slice.call(fileList || []);
+  if(!files.length) return;
+  const isImg = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || '');
+  const isVid = f => /^video\//.test(f.type || '') || /\.(mp4|mov|m4v|webm|ogv)$/i.test(f.name || '');
+  const bad = files.find(f => /\.(heic|heif)$/i.test(f.name || '') || /image\/hei[fc]/i.test(f.type || ''));
+  if(bad && !files.some(isVid) && files.length === 1){
+    toast('HEIC 浏览器显示不了，换成 JPG / PNG / GIF，或直接选视频');
+    return;
+  }
+  const big = files.find(f => f.size > PIC_MAX);
+  if(big){ toast('文件太大（限 ' + Math.round(PIC_MAX/1024/1024) + 'MB 以内）'); return; }
+  const imgs = files.filter(isImg);
+  const vids = files.filter(isVid);
+  if(!imgs.length && !vids.length){ toast('只能选图片 / GIF / 视频（如 MP4、MOV）'); return; }
+  if(imgs.length > 1) toast('一次只取一张图，多余的忽略了');
+
+  const imgFile = imgs[0] || null;
+  const vidFile = vids[0] || null;
+  const imgSlot = imgFile ? {
+    file: imgFile,
+    url: await urlForBlob(imgFile),
+    type: imgFile.type || '',
+    name: imgFile.name || ''
+  } : null;
+  const vidSlot = vidFile ? {
+    file: vidFile,
+    url: await urlForBlob(vidFile),
+    type: vidFile.type || '',
+    name: vidFile.name || ''
+  } : null;
+  let kind = 'img';
+  if(imgSlot && vidSlot) kind = 'live';
+  else if(vidSlot) kind = 'video';
+  else if(imgSlot && (/^image\/gif$/i.test(imgSlot.type) || /\.gif$/i.test(imgSlot.name))) kind = 'gif';
+  cmPic = { kind: kind, img: imgSlot, video: vidSlot, changed: true, orig: cmPic && cmPic.orig ? cmPic.orig : null };
+  renderCmPicPreview();
+  const inp = $('cm-pic-file');
+  if(inp) try{ inp.value = ''; }catch(e){}
+}
+/* 草稿 → 存进 IndexedDB，返回要写进动作里的 pic 记录 */
+async function commitPicDraft(){
+  const d = cmPic;
+  if(!d) return null;
+  if(!d.changed) return d.orig || null;
+  const out = { kind: d.kind };
+  const store = async (slot, key)=>{
+    if(!slot) return;
+    if(slot.ref){
+      out[key+'Ref'] = slot.ref; out[key+'Type'] = slot.type || ''; out[key+'Name'] = slot.name || '';
+      return;
+    }
+    if(!slot.file) return;
+    const ref = newFileRef(key);
+    const url = await saveFileBlob(ref, slot.file);
+    out[key+'Ref'] = ref; out[key+'Type'] = slot.file.type || ''; out[key+'Name'] = slot.file.name || '';
+    // 没有 IndexedDB 只能内嵌一段 data:（大了会撑爆 localStorage，所以限制 1.5MB）
+    if(!hasIdb() && url && url.length < 1500000) out[key+'Data'] = url;
+  };
+  await store(d.img, 'img');
+  await store(d.video, 'video');
+  if(!out.imgRef && !out.videoRef) return null;
+  return out;
+}
+
 function customListByKind(kind){
   if(kind==='warm') return gym.customWarm;
   if(kind==='stretch') return gym.customStretch;
@@ -449,6 +722,7 @@ function openCustomDetail(x, kind){
   $('act-body').innerHTML =
     '<div class="ad-name">'+esc(x.name||'未命名')+'<span class="act-type">自建 · '+label+'</span></div>'+
     tagsHtml(x.part, x.muscles)+
+    picDetailHtml(x.pic)+
     (meta ? '<div class="ad-desc">'+esc(meta)+'</div>' : '')+
     (doList.length ? '<div class="ad-cues"><b>注意</b><ul>'+doList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
     (avoidList.length ? '<div class="ad-cues"><b>避免</b><ul>'+avoidList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
@@ -798,8 +1072,11 @@ function todayRow(kind, it, i){
   const withSrc = (kind==='warm' || kind==='strength' || kind==='stretch');
   const meta = kind==='strength' ? (itemMeta(it) || '—')
     : (kind==='cardio' ? ((it.minutes||20)+' 分钟') : sub);
+  const mine = src==='A' ? customListByKind(kind).find(a=>a.id === (it.refId || String(it.key||'').replace(/^c:/,''))) : null;
+  const thumb = mine && mine.pic ? picThumbHtml(mine.pic, 'pi-pic') : '';
   return '<div class="plan-item'+(it.done?' done':'')+'" data-kind="'+kind+'" data-i="'+i+'">'+
     '<button class="pi-chk" type="button">✓</button>'+
+    thumb+
     '<div class="pi-main">'+
       '<div class="pi-name pi-link">'+esc(it.name)+
         (withSrc?'<span class="pi-src">'+sub+'</span>':'')+'</div>'+
@@ -910,6 +1187,7 @@ function renderCustom(){
 
   box.innerHTML = arr.map(x =>
     '<div class="cus-card" data-id="'+esc(x.id)+'">'+
+      picThumbHtml(x.pic)+
       '<div class="cus-main">'+
         '<div class="cus-name">'+esc(x.name||'未命名')+'</div>'+
         tagsHtml(x.part, x.muscles)+
@@ -925,8 +1203,10 @@ function renderCustom(){
     card.querySelector('[data-op="del"]').onclick = ()=>{
       if(confirm('删除这个动作？')){
         const i = arr.findIndex(x=>x.id===id);
+        const oldPic = i>=0 ? (arr[i].pic || null) : null;
         if(i>=0) arr.splice(i,1);
         saveGym(); renderCustom();
+        if(oldPic) dropUnusedFiles(oldPic);
       }
     };
   });
@@ -974,9 +1254,13 @@ function openCustom(id, kind){
   const steps = (x && x.guide && x.guide.steps) ? x.guide.steps : [];
   $('cm-steps').innerHTML = steps.map(stepRow).join('');
   bindStepRows();
+  cmPic = picDraftFromPic(x && x.pic ? x.pic : null);
+  const picInp = $('cm-pic-file');
+  if(picInp) try{ picInp.value = ''; }catch(e){}
+  renderCmPicPreview();
   $('custom-modal').classList.remove('hidden');
 }
-function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; }
+function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; cmPic = null; }
 function saveCustom(){
   const name = ($('cm-name').value||'').trim();
   if(!name){ toast('先写名称'); return; }
@@ -999,11 +1283,21 @@ function saveCustom(){
   };
   if(steps.length) obj.guide = { steps };
   const arr = customListByKind(editingKind);
-  if(editingId){
-    const i = arr.findIndex(a=>a.id===editingId);
-    if(i>=0) arr[i] = obj; else arr.push(obj);
-  }else arr.push(obj);
-  saveGym(); closeCustom(); renderCustom(); toast('已保存');
+  const prevPic = editingId ? ((arr.find(a=>a.id===editingId) || {}).pic || null) : null;
+  const done = (pic)=>{
+    if(pic) obj.pic = pic;
+    if(editingId){
+      const i = arr.findIndex(a=>a.id===editingId);
+      if(i>=0) arr[i] = obj; else arr.push(obj);
+    }else arr.push(obj);
+    saveGym(); closeCustom(); renderCustom(); toast('已保存');
+    if(prevPic && picRefs(pic).join(',') !== picRefs(prevPic).join(',')) dropUnusedFiles(prevPic);
+  };
+  if(cmPic && cmPic.changed){
+    commitPicDraft().then(done).catch(()=>toast('图片没存上，再试一次'));
+  }else{
+    done(cmPic && cmPic.orig ? cmPic.orig : null);
+  }
 }
 
 /* ============ 跟练指引 ============ */
@@ -1051,6 +1345,10 @@ function bindGym(){
   window.addEventListener('focus', ()=>{ rolloverIfNeeded(); });
   $('base-search').addEventListener('input', e=>{ baseQuery = e.target.value; renderBase(); });
   $('add-custom').onclick = ()=>openCustom(null);
+  const picInp = $('cm-pic-file');
+  if(picInp) picInp.onchange = (e)=>{ onPickPicFiles(e.target && e.target.files); };
+  const picClr = $('cm-pic-clear');
+  if(picClr) picClr.onclick = ()=>{ clearCmPic(); toast('已清除图片，保存后生效'); };
   $('cm-add-step').onclick = ()=>{ $('cm-steps').insertAdjacentHTML('beforeend', stepRow(null)); bindStepRows(); };
   $('cm-cancel').onclick = closeCustom;
   $('cm-save').onclick = saveCustom;
@@ -1075,6 +1373,7 @@ function bindGym(){
 
 /* ============ 启动 ============ */
 loadGym();
+primeInlinePicData();
 purgeStalePlans();          // 前一日的安排过十二点自动清空
 viewDate = todayStr();
 lastDay = todayStr();
@@ -1088,3 +1387,4 @@ renderCustom();
 renderCal();
 switchTab('today');
 scheduleMidnight();
+hydrateGymFiles();          // 把 IndexedDB 里的图片/动图读出来（异步）

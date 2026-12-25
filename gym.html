@@ -6,14 +6,14 @@
 <title>ATP 车间 · 今日训练</title>
 <meta name="description" content="今日训练 · 基础动作库 · 我的动作库">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261224b">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261224b">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261224b">
+<link rel="manifest" href="manifest.json?v=20261225a">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261225a">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261225a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ATP 车间">
-<link rel="stylesheet" href="style.css?v=20261224b">
-<link rel="stylesheet" href="gym.css?v=20261224b">
+<link rel="stylesheet" href="style.css?v=20261225a">
+<link rel="stylesheet" href="gym.css?v=20261225a">
 </head>
 <body>
 <header class="app-header gym-header">
@@ -97,6 +97,13 @@
       <div><div class="form-label">组数</div><input id="cm-sets" type="number" min="1" placeholder="4"></div>
       <div><div class="form-label">每组次数</div><input id="cm-reps" type="text" placeholder="8-10"></div>
     </div>
+    <div class="form-label">动作图片 / 动图 / 实况图（可选）</div>
+    <div class="cm-pic-row">
+      <input id="cm-pic-file" type="file" accept="image/*,video/*" multiple>
+      <button type="button" class="mini-btn" id="cm-pic-clear">清除</button>
+    </div>
+    <div id="cm-pic-preview" class="cm-pic-preview"></div>
+    <div class="cm-pic-hint">静图 / GIF / MP4·MOV 小视频都行，动图和视频会自动循环播放；同时选「一张图 + 一段视频」＝ 实况图。</div>
     <div class="form-label">注意什么（每行一条）</div>
     <textarea id="cm-do" rows="2" placeholder="肩胛收紧，脚踩实"></textarea>
     <div class="form-label">避免什么（每行一条）</div>
@@ -145,7 +152,7 @@
 
 <div class="toast hidden" id="toast"></div>
 
-<script src="gym.js?v=20261224b"></script>
+<script src="gym.js?v=20261225a"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

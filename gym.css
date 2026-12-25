@@ -216,3 +216,32 @@ section.hidden{display:none}
 .day-row .mini-btn{margin-left:auto;padding:5px 9px;font-size:11px}
 .day-row .mini-btn:disabled{opacity:.4}
 .day-upcoming{margin-top:8px;font-size:11px;font-weight:700;color:var(--blue-dark)}
+
+/* 我的库：图片 / 动图 / 实况图 */
+.cus-pic{position:relative;flex:0 0 auto;width:52px;height:52px;border-radius:11px;overflow:hidden;
+  border:1px solid var(--line);background:#F1ECE3;display:flex;align-items:center;justify-content:center}
+.cus-pic-empty{font-size:11px;font-weight:800;color:var(--muted)}
+.cus-pic .pic-thumb{width:100%;height:100%;object-fit:cover;display:block;background:#F1ECE3}
+.cus-pic .pic-dot{position:absolute;left:2px;bottom:2px;font-size:9px;font-weight:800;color:#fff;
+  background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px;line-height:1.5}
+.ad-pic-frame{position:relative;display:flex;align-items:center;justify-content:center;
+  width:100%;border-radius:14px;overflow:hidden;background:#F1ECE3;border:1px solid var(--line)}
+/* 自定义动作的图 / 动图 / 实况：大图、等比不裁剪 */
+.pic-big{display:block;max-width:100%;max-height:46vh;width:auto;height:auto;background:#F1ECE3}
+.ad-gif.ad-pic{width:100%;max-width:100%}
+.ad-pic .ad-gif-tag,.cm-pic-preview .ad-gif-tag{z-index:2}
+
+/* 编辑弹窗里的图片区 */
+.cm-pic-row{display:flex;align-items:center;gap:8px}
+.cm-pic-row #cm-pic-file{flex:1;min-width:0;margin-bottom:0;padding:8px 9px;font-size:12px;
+  border:1px dashed var(--line2);background:var(--card2)}
+.cm-pic-row .mini-btn{margin-left:0;flex:0 0 auto;padding:8px 10px;font-size:11.5px}
+.cm-pic-preview{margin-top:8px}
+.cm-pic-none{font-size:11.5px;font-weight:700;color:var(--muted);padding:6px 2px}
+.cm-pic-info{font-size:11px;font-weight:700;color:var(--sub);margin-top:5px;word-break:break-all}
+.cm-pic-hint{font-size:11px;color:var(--sub);line-height:1.55;margin:6px 2px 2px}
+.pi-pic{position:relative;flex:0 0 auto;width:38px;height:38px;border-radius:9px;overflow:hidden;
+  border:1px solid var(--line);background:#F1ECE3;display:flex;align-items:center;justify-content:center}
+.pi-pic .pic-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.pi-pic .pic-dot{position:absolute;left:1px;bottom:1px;font-size:8px;font-weight:800;color:#fff;
+  background:rgba(0,0,0,.55);border-radius:4px;padding:0 3px;line-height:1.4}
