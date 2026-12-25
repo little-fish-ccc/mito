@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261227d';
+const GYM_VERSION = '20261227e';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -104,7 +104,7 @@ const GIF_IDS = [
 
 /* ============ 状态 ============ */
 let gym = {
-  custom: [], customWarm: [], customStretch: [],
+  custom: [], customCardio: [], customWarm: [], customStretch: [],
   plans: {},         // 每天一份训练安排：{ 'YYYY-MM-DD': plan }
   plan: null,        // 正在看的那一天 = plans[viewDate]（同一对象）
   logs: {},          // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
@@ -159,6 +159,7 @@ function loadGym(){
     const o = JSON.parse(raw);
     if(o && Array.isArray(o.custom)) gym.custom = o.custom;
     if(o && Array.isArray(o.customWarm)) gym.customWarm = o.customWarm;
+    if(o && Array.isArray(o.customCardio)) gym.customCardio = o.customCardio;
     if(o && Array.isArray(o.customStretch)) gym.customStretch = o.customStretch;
     if(o && o.plans && typeof o.plans === 'object' && !Array.isArray(o.plans)){
       Object.keys(o.plans).forEach(k=>{
@@ -179,7 +180,7 @@ function saveGym(){
     if(!gym.plans || typeof gym.plans !== 'object' || Array.isArray(gym.plans)) gym.plans = {};
     if(viewDate && gym.plan) gym.plans[viewDate] = gym.plan;
     localStorage.setItem(GYM_KEY, JSON.stringify({
-      custom: gym.custom, customWarm: gym.customWarm, customStretch: gym.customStretch,
+      custom: gym.custom, customCardio: gym.customCardio, customWarm: gym.customWarm, customStretch: gym.customStretch,
       plan: gym.plan, plans: gym.plans, logs: gym.logs, records: gym.records
     }));
   }catch(e){}
@@ -411,7 +412,7 @@ function picsRefs(pics){
   return out;
 }
 function eachCustomItem(fn){
-  [gym.custom, gym.customWarm, gym.customStretch].forEach(list=>(list||[]).forEach(fn));
+  allCustomLists().forEach(list=>(list||[]).forEach(fn));
 }
 function allPicRefs(){
   const out = [];
@@ -772,9 +773,26 @@ async function commitPicDrafts(list){
 }
 
 function customListByKind(kind){
-  if(kind==='warm') return gym.customWarm;
-  if(kind==='stretch') return gym.customStretch;
+  if(kind==='warm'){ if(!Array.isArray(gym.customWarm)) gym.customWarm = []; return gym.customWarm; }
+  if(kind==='stretch'){ if(!Array.isArray(gym.customStretch)) gym.customStretch = []; return gym.customStretch; }
+  if(kind==='cardio'){ if(!Array.isArray(gym.customCardio)) gym.customCardio = []; return gym.customCardio; }
+  if(!Array.isArray(gym.custom)) gym.custom = [];
   return gym.custom;
+}
+/* 四个自建库：力量 / 有氧 / 热身 / 拉伸 */
+function allCustomLists(){
+  return [customListByKind('strength'), customListByKind('cardio'), customListByKind('warm'), customListByKind('stretch')];
+}
+function findCustomAnywhere(id){
+  const lists = allCustomLists();
+  for(let i=0;i<lists.length;i++){ const x = lists[i].find(a=>a.id === id); if(x) return x; }
+  return null;
+}
+/* 我的库卡片副标题：有氧只显示时间（如 30min） */
+function customSubText(x, kind){
+  if(!x) return '—';
+  if(kind === 'cardio') return x.minutes ? (x.minutes + 'min') : '—';
+  return [x.weight, x.sets ? x.sets+'组' : '', x.reps ? '× '+x.reps : ''].filter(Boolean).join(' · ') || '—';
 }
 function pickByParts(list, max){
   return list.filter(x=>matchParts(x.part||[], selectedParts)).slice(0, max);
@@ -785,10 +803,10 @@ function genPlans(){
   const hasCardio = selectedParts.indexOf('有氧') >= 0;
   plans = {
     A: {   // 来自「我的库」
-      warm: pickByParts(gym.customWarm, 3),
-      strength: pickByParts(gym.custom, 6),
-      cardio: [],
-      stretch: pickByParts(gym.customStretch, 3)
+      warm: pickByParts(customListByKind('warm'), 3),
+      strength: pickByParts(customListByKind('strength'), 6),
+      cardio: pickByParts(customListByKind('cardio'), 4),
+      stretch: pickByParts(customListByKind('stretch'), 3)
     },
     B: {   // 来自「基础库」
       warm: pickByParts(WARM_BASE, 3),
@@ -858,10 +876,10 @@ function applyPlan(which){
   if(!src){ toast('这套还没有内容'); return; }
   const any = ['warm','strength','cardio','stretch'].some(k => src[k] && src[k].length);
   if(!any){ toast('这套还没有内容'); return; }
-  const mk = (kind, x) => makeTodayItem(kind, x, x.__src || (kind==='cardio' ? 'B' : which));
+  const mk = (kind, x) => makeTodayItem(kind, x, x.__src || which);
   const warm = (src.warm||[]).map(x=>mk('warm', x));
   const strength = (src.strength||[]).map(x=>mk('strength', x));
-  const cardio = (src.cardio||[]).map(x=>makeTodayItem('cardio', x, 'B'));
+  const cardio = (src.cardio||[]).map(x=>mk('cardio', x));
   const stretch = (src.stretch||[]).map(x=>mk('stretch', x));
   const d = viewDate || todayStr();
   const old = gym.plans && gym.plans[d];
@@ -878,6 +896,7 @@ function applyPlan(which){
 
 /* ============ 动作池 · 换 / 搜 / 删 / 看详情 ============ */
 function itemMeta(x){
+  if(x && x.minutes && !x.weight && !x.sets && !x.reps) return x.minutes + 'min';
   return [x && x.weight, x && x.sets ? x.sets+'组' : '', x && x.reps ? '× '+x.reps : ''].filter(Boolean).join(' · ');
 }
 
@@ -885,10 +904,10 @@ function itemMeta(x){
 function poolFor(kind){
   const B = (arr)=>arr.map(x=>({item:x, src:'B'}));
   const A = (arr)=>arr.map(x=>({item:x, src:'A'}));
-  if(kind==='warm') return B(WARM_BASE).concat(A(gym.customWarm));
-  if(kind==='stretch') return B(STRETCH_BASE).concat(A(gym.customStretch));
-  if(kind==='cardio') return B(BASE.filter(x=>x.type==='cardio'));
-  return B(BASE.filter(x=>x.type==='strength')).concat(A(gym.custom));
+  if(kind==='warm') return B(WARM_BASE).concat(A(customListByKind('warm')));
+  if(kind==='stretch') return B(STRETCH_BASE).concat(A(customListByKind('stretch')));
+  if(kind==='cardio') return B(BASE.filter(x=>x.type==='cardio')).concat(A(customListByKind('cardio')));
+  return B(BASE.filter(x=>x.type==='strength')).concat(A(customListByKind('strength')));
 }
 
 /* 今日训练里的单个条目 */
@@ -896,7 +915,7 @@ function makeTodayItem(kind, item, src){
   const it = { key:(src==='A'?'c:':'b:')+item.id, refId:item.id, name:item.name,
                src:src, kind:kind, done:false };
   if(kind==='strength'){ it.weight = item.weight || ''; it.sets = item.sets || ''; it.reps = item.reps || ''; }
-  if(kind==='cardio') it.minutes = 20;
+  if(kind==='cardio') it.minutes = item.minutes || 20;
   return it;
 }
 
@@ -927,6 +946,7 @@ function fmtRecDate(d){
 function recText(r){
   r = r || {};
   const out = [];
+  if(r.minutes !== undefined && r.minutes !== null && r.minutes !== '') out.push(r.minutes + 'min');
   if(r.weight) out.push('重量' + r.weight);
   if(r.sets) out.push(r.sets + '组');
   if(r.reps) out.push(r.reps + '个');
@@ -947,18 +967,25 @@ function recListHtml(list){
       '<button type="button" class="mini-btn rec-edit">编辑</button>'+
     '</div>').join('');
 }
-/* 详情里的记录区：上面一行录入，下面是历史（新日期在上） */
-function recBoxHtml(id, src, def){
+/* 详情里的记录区：上面一行录入，下面是历史（新日期在上）；有氧只填时间（分钟） */
+function recBoxHtml(id, src, def, mode){
   def = def || {};
-  return '<div class="rec-box" data-rec-id="'+esc(id)+'" data-rec-src="'+esc(src)+'">'+
-    '<div class="rec-title">历史记录</div>'+
-    '<div class="rec-form">'+
-      '<input class="rec-weight" type="text" placeholder="重量" value="'+esc(def.weight||'')+'">'+
-      '<input class="rec-sets" type="number" min="1" placeholder="组数" value="'+esc(def.sets||'')+'">'+
-      '<input class="rec-reps" type="text" placeholder="个数" value="'+esc(def.reps||'')+'">'+
-      '<input class="rec-date" type="date" value="'+esc(def.date||todayStr())+'">'+
-      '<button type="button" class="rec-add">记录</button>'+
-    '</div>'+
+  const cardio = mode === 'cardio';
+  const form = cardio
+    ? '<div class="rec-form cardio">'+
+        '<input class="rec-minutes" type="number" min="1" placeholder="时间(分钟)" value="'+esc(def.minutes||'')+'">'+
+        '<input class="rec-date" type="date" value="'+esc(def.date||todayStr())+'">'+
+        '<button type="button" class="rec-add">记录</button>'+
+      '</div>'
+    : '<div class="rec-form">'+
+        '<input class="rec-weight" type="text" placeholder="重量" value="'+esc(def.weight||'')+'">'+
+        '<input class="rec-sets" type="number" min="1" placeholder="组数" value="'+esc(def.sets||'')+'">'+
+        '<input class="rec-reps" type="text" placeholder="个数" value="'+esc(def.reps||'')+'">'+
+        '<input class="rec-date" type="date" value="'+esc(def.date||todayStr())+'">'+
+        '<button type="button" class="rec-add">记录</button>'+
+      '</div>';
+  return '<div class="rec-box" data-rec-id="'+esc(id)+'" data-rec-src="'+esc(src)+'" data-rec-mode="'+(cardio?'cardio':'strength')+'">'+
+    '<div class="rec-title">历史记录</div>'+ form +
     '<div class="rec-list">'+recListHtml(recordsOf(id, src))+'</div>'+
   '</div>';
 }
@@ -973,15 +1000,26 @@ function syncRecList(box, id, src){
 function bindRecBox(box){
   if(!box) return;
   const id = box.dataset.recId, src = box.dataset.recSrc;
+  const cardio = box.dataset.recMode === 'cardio';
   const addBtn = box.querySelector('.rec-add');
   if(addBtn) addBtn.onclick = ()=>{
+    let date = box.querySelector('.rec-date').value || '';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayStr();
+    const list = recordsOf(id, src);
+    if(cardio){
+      const mins = Number(box.querySelector('.rec-minutes').value)||'';
+      if(!mins){ toast('先填时间（分钟）'); return; }
+      if(list.some(x=>x.minutes===mins && x.date===date)){ toast('这条已经记过了'); return; }
+      list.push({ id:'r'+Date.now()+Math.floor(Math.random()*1000), minutes:mins, date:date, at:Date.now() });
+      saveGym();
+      syncRecList(box, id, src);
+      toast('已记录');
+      return;
+    }
     const w = (box.querySelector('.rec-weight').value||'').trim();
     const s = Number(box.querySelector('.rec-sets').value)||'';
     const rp = (box.querySelector('.rec-reps').value||'').trim();
-    let date = box.querySelector('.rec-date').value || '';
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayStr();
     if(!w && !s && !rp){ toast('先填重量 / 组数 / 个数'); return; }
-    const list = recordsOf(id, src);
     if(list.some(x=>x.weight===w && x.sets===s && x.reps===rp && x.date===date)){
       toast('这条已经记过了'); return;
     }
@@ -1004,7 +1042,11 @@ let recEditCtx = null;
 function openRecEdit(id, src, rid){
   const rec = recordsOf(id, src).find(r=>r.id === rid);
   if(!rec) return;
-  recEditCtx = { id:id, src:src, rid:rid };
+  const cardio = Object.prototype.hasOwnProperty.call(rec, 'minutes');
+  recEditCtx = { id:id, src:src, rid:rid, cardio:cardio };
+  ['rec-e-weight','rec-e-sets','rec-e-reps'].forEach(k=>{ const el=$(k); if(el) el.style.display = cardio ? 'none' : ''; });
+  const mi = $('rec-e-minutes');
+  if(mi){ mi.style.display = cardio ? '' : 'none'; mi.value = cardio ? (rec.minutes || '') : ''; }
   $('rec-e-weight').value = rec.weight || '';
   $('rec-e-sets').value = rec.sets || '';
   $('rec-e-reps').value = rec.reps || '';
@@ -1016,13 +1058,21 @@ function saveRecEdit(){
   if(!recEditCtx) return;
   const rec = recordsOf(recEditCtx.id, recEditCtx.src).find(r=>r.id === recEditCtx.rid);
   if(!rec){ closeRecEdit(); return; }
-  const w = ($('rec-e-weight').value||'').trim();
-  const s = Number($('rec-e-sets').value)||'';
-  const rp = ($('rec-e-reps').value||'').trim();
   let date = $('rec-e-date').value || '';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = rec.date || todayStr();
-  if(!w && !s && !rp){ toast('重量 / 组数 / 个数至少填一项'); return; }
-  rec.weight = w; rec.sets = s; rec.reps = rp; rec.date = date;
+  if(recEditCtx.cardio){
+    const mins = Number($('rec-e-minutes').value)||'';
+    if(!mins){ toast('先填时间（分钟）'); return; }
+    rec.minutes = mins; rec.date = date;
+    delete rec.weight; delete rec.sets; delete rec.reps;
+  }else{
+    const w = ($('rec-e-weight').value||'').trim();
+    const s = Number($('rec-e-sets').value)||'';
+    const rp = ($('rec-e-reps').value||'').trim();
+    if(!w && !s && !rp){ toast('重量 / 组数 / 个数至少填一项'); return; }
+    rec.weight = w; rec.sets = s; rec.reps = rp; rec.date = date;
+    delete rec.minutes;
+  }
   saveGym(); closeRecEdit(); syncRecLists();
   toast('已保存');
 }
@@ -1047,7 +1097,8 @@ function openDetailById(kind, id, src){
 }
 
 function openCustomDetail(x, kind, focusRec){
-  const label = kind==='warm' ? '热身' : (kind==='stretch' ? '拉伸' : '力量');
+  const cardio = kind === 'cardio';
+  const label = cardio ? '有氧' : (kind==='warm' ? '热身' : (kind==='stretch' ? '拉伸' : '力量'));
   const meta = itemMeta(x);
   const doList = (x.notesDo||[]).filter(Boolean);
   const avoidList = (x.notesAvoid||[]).filter(Boolean);
@@ -1060,7 +1111,9 @@ function openCustomDetail(x, kind, focusRec){
     (avoidList.length ? '<div class="ad-cues"><b>避免</b><ul>'+avoidList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
     (x.guide && x.guide.steps && x.guide.steps.length
       ? '<div class="ad-note">含跟练指引 '+x.guide.steps.length+' 步</div>' : '')+
-    recBoxHtml(x.id, 'A', { weight:x.weight||'', sets:x.sets||'', reps:x.reps||'', date:todayStr() })+
+    recBoxHtml(x.id, 'A', cardio
+      ? { minutes:x.minutes||'', date:todayStr() }
+      : { weight:x.weight||'', sets:x.sets||'', reps:x.reps||'', date:todayStr() }, cardio ? 'cardio' : 'strength')+
     '<div class="ad-note">自建动作可以在「我的库」里编辑</div>';
   $('act-modal').classList.remove('hidden');
   bindRecBox($('act-body').querySelector('.rec-box'));
@@ -1223,7 +1276,7 @@ function findGuide(item){
   if(!item) return null;
   if(item.src !== 'A' && !(item.key && item.key.indexOf('c:')===0)) return null;
   let a = customListByKind(item.kind || 'strength').find(x=>x.id===item.refId);
-  if(!a) a = gym.custom.concat(gym.customWarm, gym.customStretch).find(x=>x.id===item.refId);
+  if(!a) a = findCustomAnywhere(item.refId);
   if(a && a.guide && a.guide.steps && a.guide.steps.length) return a.guide.steps;
   return null;
 }
@@ -1463,7 +1516,7 @@ function todayRow(kind, it, i){
   const guide = findGuide(it);
   const src = it.src || 'B';
   const sub = src==='A' ? '自建' : '基础';
-  const withSrc = (kind==='warm' || kind==='strength' || kind==='stretch');
+  const withSrc = (kind==='warm' || kind==='strength' || kind==='cardio' || kind==='stretch');
   const meta = kind==='strength' ? (itemMeta(it) || '—')
     : (kind==='cardio' ? ((it.minutes||20)+' 分钟') : sub);
   const mine = src==='A' ? customListByKind(kind).find(a=>a.id === (it.refId || String(it.key||'').replace(/^c:/,''))) : null;
@@ -1521,7 +1574,7 @@ function openActDetail(id){
     '</div>'+
     (x.desc?'<div class="ad-desc">'+esc(x.desc)+'</div>':'')+
     (x.cues&&x.cues.length?'<div class="ad-cues"><b>动作要点</b><ul>'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'')+
-    recBoxHtml(id, 'B', { date:todayStr() });
+    recBoxHtml(id, 'B', { date:todayStr() }, x.type==='cardio' ? 'cardio' : 'strength');
   $('act-modal').classList.remove('hidden');
   bindRecBox($('act-body').querySelector('.rec-box'));
 }
@@ -1569,7 +1622,7 @@ function renderBase(){
 function renderCustom(){
   // 类型分段
   const typeBox = $('mine-type');
-  const typeOpts = [['strength','力量 / 有氧'],['warm','热身'],['stretch','拉伸']];
+  const typeOpts = [['strength','力量'],['cardio','有氧'],['warm','热身'],['stretch','拉伸']];
   typeBox.innerHTML = typeOpts.map(o =>
     '<button type="button" class="chip'+(mineType===o[0]?' on':'')+'" data-k="'+o[0]+'">'+o[1]+'</button>').join('');
   typeBox.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ mineType = b.dataset.k; renderCustom(); });
@@ -1584,7 +1637,8 @@ function renderCustom(){
 
   const all = customListByKind(mineType);
   const box = $('custom-list');
-  const emptyText = mineType==='warm' ? '还没有自建热身 —— 点右上角「＋ 新建」'
+  const emptyText = mineType==='cardio' ? '还没有自建有氧 —— 点右上角「＋ 新建」'
+    : mineType==='warm' ? '还没有自建热身 —— 点右上角「＋ 新建」'
     : mineType==='stretch' ? '还没有自建拉伸 —— 点右上角「＋ 新建」'
     : '还没有自建动作 —— 点右上角「＋ 新建」';
   if(!all.length){ box.innerHTML='<div class="empty">'+emptyText+'</div>'; return; }
@@ -1607,7 +1661,7 @@ function renderCustom(){
       '<div class="cus-main">'+
         '<div class="cus-name">'+esc(x.name||'未命名')+'</div>'+
         tagsHtml(x.part, x.muscles)+
-        '<div class="cus-sub">'+esc([x.weight, x.sets?x.sets+'组':'', x.reps?'× '+x.reps:''].filter(Boolean).join(' · ')||'—')+'</div>'+
+        '<div class="cus-sub">'+esc(customSubText(x, mineType))+'</div>'+
       '</div>'+
       '<div class="cus-ops">'+
         '<button class="mini-btn" type="button" data-op="rec">记录</button>'+
@@ -1632,11 +1686,13 @@ function renderCustom(){
 }
 
 /* ===== 编辑弹窗：类型（力量 / 热身 / 拉伸）可直接改，保存时搬到对应库 ===== */
-const CM_KINDS = [['strength','力量 / 有氧'],['warm','热身'],['stretch','拉伸']];
-function kindLabelOf(k){ return k==='warm' ? '热身' : (k==='stretch' ? '拉伸' : '力量 / 有氧'); }
+const CM_KINDS = [['strength','力量'],['cardio','有氧'],['warm','热身'],['stretch','拉伸']];
+function kindLabelOf(k){ return k==='cardio' ? '有氧' : (k==='warm' ? '热身' : (k==='stretch' ? '拉伸' : '力量')); }
 function syncCmKindUi(){
   const sf = $('cm-strength-fields');
   if(sf) sf.style.display = (cmKind==='strength') ? '' : 'none';
+  const cf = $('cm-cardio-fields');
+  if(cf) cf.style.display = (cmKind==='cardio') ? '' : 'none';
   const t = $('cm-title');
   if(t) t.textContent = (editingId ? '编辑' : '新建') + (cmKind==='strength' ? '动作' : kindLabelOf(cmKind)) +
     ((editingId && cmKind !== editingKind) ? '（保存后移到「'+kindLabelOf(cmKind)+'」）' : '');
@@ -1704,6 +1760,7 @@ function openCustom(id, kind){
   $('cm-weight').value = x ? (x.weight||'') : '';
   $('cm-sets').value = (x && x.sets) ? x.sets : '';
   $('cm-reps').value = x ? (x.reps||'') : '';
+  $('cm-minutes').value = x ? (x.minutes||'') : '';
   $('cm-do').value = x && x.notesDo ? x.notesDo.join('\n') : '';
   $('cm-avoid').value = x && x.notesAvoid ? x.notesAvoid.join('\n') : '';
   autoGrowTextarea($('cm-do'));
@@ -1726,7 +1783,7 @@ function deleteEditingCustom(){
   if(!confirm('删除这个动作？')) return;
   const id = editingId;
   let oldPics = [];
-  [gym.custom, gym.customWarm, gym.customStretch].forEach(l=>{
+  allCustomLists().forEach(l=>{
     const i = l.findIndex(a=>a.id === id);
     if(i >= 0){ oldPics = itemPics(l[i]); l.splice(i, 1); }
   });
@@ -1751,6 +1808,7 @@ function saveCustom(){
     return { text:t, cd:cd };
   }).filter(s=>s.text);
   const isStrength = cmKind === 'strength';
+  const isCardio = cmKind === 'cardio';
   const obj = {
     id: editingId || ('c'+Date.now()+Math.floor(Math.random()*1000)),
     name: name,
@@ -1762,6 +1820,7 @@ function saveCustom(){
     notesDo: lines($('cm-do').value),
     notesAvoid: lines($('cm-avoid').value)
   };
+  if(isCardio) obj.minutes = Number($('cm-minutes').value)||'';
   if(steps.length) obj.guide = { steps };
   const fromKind = editingKind, toKind = cmKind;
   const arr = customListByKind(toKind);
@@ -1773,7 +1832,7 @@ function saveCustom(){
     if(editingId){
       if(moving){
         // 换类型：从原来的库删掉，进新库（id / 图片 / 指引 / 备注都保留）
-        [gym.custom, gym.customWarm, gym.customStretch].forEach(l=>{
+        allCustomLists().forEach(l=>{
           const j = l.findIndex(a=>a.id===editingId);
           if(j>=0) l.splice(j,1);
         });
@@ -1804,7 +1863,7 @@ function guideMediaOf(it, kind){
   if(!it || (it.src || 'B') !== 'A') return null;
   const id = it.refId || String(it.key||'').replace(/^[cb]:/,'');
   let x = customListByKind(kind || it.kind || 'strength').find(a=>a.id === id);
-  if(!x) x = gym.custom.concat(gym.customWarm, gym.customStretch).find(a=>a.id === id);
+  if(!x) x = findCustomAnywhere(id);
   const pics = itemPics(x);
   return pics.length ? { pics: pics, pic: pics[0] } : null;
 }
