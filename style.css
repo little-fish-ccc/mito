@@ -222,7 +222,8 @@ section{margin-top:20px}
 
 /* ===== 倒计时 ===== */
 .cd-overlay{position:fixed;inset:0;background:rgba(62,58,54,.6);z-index:60;
-  display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+  display:flex;align-items:center;justify-content:center}
+/* 说明：这里不用 backdrop-filter —— iOS Safari 里遮罩带 backdrop 层时，里面的 GIF 会定住不动 */
 .cd-ring{
   width:200px;height:200px;border-radius:50%;display:flex;flex-direction:column;
   align-items:center;justify-content:center;position:relative;
@@ -233,7 +234,7 @@ section{margin-top:20px}
 .cd-tip{font-size:13px;color:var(--sub);z-index:1;margin-top:2px}
 
 /* ===== 加气泡弹窗 ===== */
-.modal{position:fixed;inset:0;background:rgba(62,58,54,.45);z-index:50;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px)}
+.modal{position:fixed;inset:0;background:rgba(62,58,54,.45);z-index:50;display:flex;align-items:center;justify-content:center}
 .modal-box{background:var(--card);border:1px solid var(--line);
   border-radius:20px;padding:20px;width:88%;max-width:360px;box-shadow:var(--shadow)}
 .modal-title{font-size:17px;font-weight:800;margin-bottom:14px}
