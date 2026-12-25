@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226d';
+const GYM_VERSION = '20261226e';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -1547,6 +1547,8 @@ function openCustom(id, kind){
   $('cm-reps').value = x ? (x.reps||'') : '';
   $('cm-do').value = x && x.notesDo ? x.notesDo.join('\n') : '';
   $('cm-avoid').value = x && x.notesAvoid ? x.notesAvoid.join('\n') : '';
+  autoGrowTextarea($('cm-do'));
+  autoGrowTextarea($('cm-avoid'));
   // 热身 / 拉伸不需要重量、组数、次数（syncCmKindUi 已按 cmKind 切好）
   const steps = (x && x.guide && x.guide.steps) ? x.guide.steps : [];
   $('cm-steps').innerHTML = steps.map(stepRow).join('');
@@ -1558,6 +1560,12 @@ function openCustom(id, kind){
   $('custom-modal').classList.remove('hidden');
 }
 function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; cmPics = []; cmPic = null; }
+/* 注意什么 / 避免什么：随输入行数自动长高，回车后上面写过的仍看得见 */
+function autoGrowTextarea(el){
+  if(!el) return;
+  el.style.height = 'auto';
+  el.style.height = (Math.max(el.scrollHeight, 0) + 2) + 'px';
+}
 function saveCustom(){
   const name = ($('cm-name').value||'').trim();
   if(!name){ toast('先写名称'); return; }
@@ -1701,6 +1709,10 @@ function bindGym(){
   if(picInp) picInp.onchange = (e)=>{ onPickPicFiles(e.target && e.target.files); };
   const picClr = $('cm-pic-clear');
   if(picClr) picClr.onclick = ()=>{ clearCmPic(); toast('已清除图片，保存后生效'); };
+  ['cm-do','cm-avoid'].forEach(id=>{
+    const el = $(id);
+    if(el) el.addEventListener('input', ()=>{ autoGrowTextarea(el); });
+  });
   $('cm-add-step').onclick = ()=>{ $('cm-steps').insertAdjacentHTML('beforeend', stepRow(null)); bindStepRows(); };
   $('cm-default-steps').onclick = ()=>{
     const has = [...document.querySelectorAll('#cm-steps .cm-step-text')].some(i=>i.value.trim());
