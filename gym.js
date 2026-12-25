@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226f';
+const GYM_VERSION = '20261227a';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -120,6 +120,8 @@ let baseFilterPart = '全部';
 let baseQuery = '';
 let baseType = 'all';        // all | strength | cardio | warm | stretch
 let mineType = 'strength';   // strength | warm | stretch
+let mineQuery = '';          // 我的库：关键字搜索
+let minePart = '全部';        // 我的库：按部位标签筛选（全部 | 胸 背 腿 臀 肩 手臂 核心 全身 有氧）
 let editingId = null;
 let editingKind = 'strength';   // 打开编辑时所在的库（保存时用来判断有没有换类型）
 let cmKind = 'strength';        // 编辑弹窗里选的类型：strength | warm | stretch（可直接改，保存后搬到对应库）
@@ -1567,12 +1569,32 @@ function renderCustom(){
     '<button type="button" class="chip'+(mineType===o[0]?' on':'')+'" data-k="'+o[0]+'">'+o[1]+'</button>').join('');
   typeBox.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ mineType = b.dataset.k; renderCustom(); });
 
-  const arr = customListByKind(mineType);
+  // 部位标签筛选（与基础库一致）
+  const filterBox = $('mine-filter');
+  if(filterBox){
+    filterBox.innerHTML = ['全部'].concat(PARTS).map(p =>
+      '<button type="button" class="chip'+(minePart===p?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</button>').join('');
+    filterBox.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ minePart = b.dataset.p; renderCustom(); });
+  }
+
+  const all = customListByKind(mineType);
   const box = $('custom-list');
   const emptyText = mineType==='warm' ? '还没有自建热身 —— 点右上角「＋ 新建」'
     : mineType==='stretch' ? '还没有自建拉伸 —— 点右上角「＋ 新建」'
     : '还没有自建动作 —— 点右上角「＋ 新建」';
-  if(!arr.length){ box.innerHTML='<div class="empty">'+emptyText+'</div>'; return; }
+  if(!all.length){ box.innerHTML='<div class="empty">'+emptyText+'</div>'; return; }
+
+  // 关键字 + 部位标签筛选
+  const q = mineQuery.trim().toLowerCase();
+  const arr = all.filter(x=>{
+    if(minePart !== '全部' && (x.part||[]).indexOf(minePart) < 0) return false;
+    if(q){
+      const hay = ((x.name||'')+' '+(x.part||[]).join(' ')+' '+(x.muscles||'')).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  if(!arr.length){ box.innerHTML='<div class="empty">没有匹配的内容</div>'; return; }
 
   box.innerHTML = arr.map(x =>
     '<div class="cus-card" data-id="'+esc(x.id)+'">'+
@@ -1592,9 +1614,10 @@ function renderCustom(){
     card.querySelector('[data-op="edit"]').onclick = ()=>openCustom(id, mineType);
     card.querySelector('[data-op="del"]').onclick = ()=>{
       if(confirm('删除这个动作？')){
-        const i = arr.findIndex(x=>x.id===id);
-        const oldPics = i>=0 ? itemPics(arr[i]) : [];
-        if(i>=0) arr.splice(i,1);
+        const lib = customListByKind(mineType);   // 一定从库本体删（arr 是筛选后的副本）
+        const i = lib.findIndex(x=>x.id===id);
+        const oldPics = i>=0 ? itemPics(lib[i]) : [];
+        if(i>=0) lib.splice(i,1);
         if(gym.records) delete gym.records['a:' + id];
         saveGym(); renderCustom();
         if(oldPics.length) dropUnusedFiles(oldPics);
@@ -1739,6 +1762,8 @@ function saveCustom(){
       }
     }else arr.push(obj);
     mineType = toKind;                    // 保存后直接显示在对应分类里
+    mineQuery = ''; minePart = '全部';    // 保存后清掉搜索 / 标签筛选，保证刚存的动作能看到
+    const ms = $('mine-search'); if(ms) ms.value = '';
     saveGym(); closeCustom(); renderCustom();
     toast(moving ? '已保存，移到「'+kindLabelOf(toKind)+'」' : '已保存');
     if(prevPics.length && picsRefs(pics).join(',') !== picsRefs(prevPics).join(',')) dropUnusedFiles(prevPics);
@@ -1835,6 +1860,8 @@ function bindGym(){
   document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) rolloverIfNeeded(); });
   window.addEventListener('focus', ()=>{ rolloverIfNeeded(); });
   $('base-search').addEventListener('input', e=>{ baseQuery = e.target.value; renderBase(); });
+  const mineSearch = $('mine-search');
+  if(mineSearch) mineSearch.addEventListener('input', e=>{ mineQuery = e.target.value || ''; renderCustom(); });
   $('add-custom').onclick = ()=>openCustom(null);
   const picInp = $('cm-pic-file');
   if(picInp) picInp.onchange = (e)=>{ onPickPicFiles(e.target && e.target.files); };
