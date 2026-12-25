@@ -263,3 +263,9 @@ section.hidden{display:none}
 .swap-kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .swap-row.already{opacity:.55}
 .swap-tag{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--sub)}
+
+/* 指引里的动作演示（图 / 动图 / 视频循环播） */
+.guide-media{width:100%;display:flex;justify-content:center}
+.guide-media.hidden{display:none}
+.guide-media .pic-big{max-width:100%;max-height:30vh;border-radius:14px;
+  border:1px solid var(--line);background:#F1ECE3;display:block}

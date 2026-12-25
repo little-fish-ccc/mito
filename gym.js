@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261225c';
+const GYM_VERSION = '20261225d';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -124,6 +124,7 @@ let editingKind = 'strength';
 let cmParts = [];
 let cmPic = null;   // 编辑弹窗里正在选的图片/GIF/视频（草稿）：{kind, img:{ref?,file?,url,type,name}, video:{...}, changed, orig}
 let guideTimer = null, guideSteps = [], guideIdx = 0;
+let guideMedia = null;   // 指引里展示的动作媒体：{pic}（我的库上传的图 / 动图 / 视频）
 let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {scope:'today',kind,i}
 let calView = null;   // 待办日历当前显示月份 {y, m(0-11)}
 let calSel = '';      // 日历里选中的日期
@@ -1058,7 +1059,7 @@ function renderToday(){
     if(gd) gd.onclick = ()=>{
       const arr = gym.plan[kind] || [];
       const steps = findGuide(arr[i]);
-      if(steps) playGuide(steps);
+      if(steps) playGuide(steps, guideMediaOf(arr[i], kind));
     };
     const del = el.querySelector('.pi-del');
     if(del) del.onclick = ()=>{
@@ -1407,10 +1408,28 @@ function saveCustom(){
 }
 
 /* ============ 跟练指引 ============ */
-function playGuide(steps){
+/* 这个动作有没有能循环播的东西：只有「我的库」自建动作可能上传了图 / 动图 / 视频 */
+function guideMediaOf(it, kind){
+  if(!it || (it.src || 'B') !== 'A') return null;
+  const id = it.refId || String(it.key||'').replace(/^[cb]:/,'');
+  const x = customListByKind(kind || it.kind || 'strength').find(a=>a.id === id);
+  return (x && x.pic) ? { pic: x.pic } : null;
+}
+function renderGuideMedia(){
+  const box = $('guide-media');
+  if(!box) return;
+  let inner = '';
+  if(guideMedia && guideMedia.pic) inner = picElHtml(picUrlsOf(guideMedia.pic), 'big');
+  if(!inner){ box.innerHTML = ''; box.classList.add('hidden'); return; }
+  box.innerHTML = inner;
+  box.classList.remove('hidden');
+}
+function playGuide(steps, media){
   if(!steps || !steps.length) return;
   guideSteps = steps.map(s=>({text:s.text||'', cd:Number(s.cd)||0}));
   guideIdx = 0;
+  guideMedia = media || null;
+  renderGuideMedia();
   $('guide-overlay').classList.remove('hidden');
   showGuide();
 }
@@ -1436,7 +1455,8 @@ function showGuide(){
 function closeGuide(){
   clearInterval(guideTimer); guideTimer = null;
   $('guide-overlay').classList.add('hidden');
-  guideSteps = []; guideIdx = 0;
+  guideSteps = []; guideIdx = 0; guideMedia = null;
+  renderGuideMedia();
 }
 
 /* ============ 绑定 ============ */
