@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226a';
+const GYM_VERSION = '20261226b';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -120,7 +120,8 @@ let baseQuery = '';
 let baseType = 'all';        // all | strength | cardio | warm | stretch
 let mineType = 'strength';   // strength | warm | stretch
 let editingId = null;
-let editingKind = 'strength';
+let editingKind = 'strength';   // 打开编辑时所在的库（保存时用来判断有没有换类型）
+let cmKind = 'strength';        // 编辑弹窗里选的类型：strength | warm | stretch（可直接改，保存后搬到对应库）
 let cmParts = [];
 let cmPics = [];    // 编辑弹窗里在编的图片（草稿数组，可多张）：每项 {kind, img:{ref?,file?,url,type,name}, video:{...}, changed, orig}
 let cmPic = null;   // 兼容镜像 = cmPics 的第一张（没有就 null）
@@ -454,7 +455,7 @@ function picUrlsOf(pic){
 function picElHtml(u, size){
   const cls = size === 'thumb' ? 'pic-thumb' : 'pic-big';
   const v = u.video, i = u.img;
-  const vattr = ' autoplay loop muted playsinline preload="'+(size==='thumb'?'metadata':'auto')+'"';
+  const vattr = ' autoplay loop muted playsinline webkit-playsinline preload="'+(size==='thumb'?'metadata':'auto')+'"';
   if(v && (u.kind === 'video' || u.kind === 'live')){
     return '<video class="'+cls+'" src="'+esc(v)+'"'+(i?' poster="'+esc(i)+'"':'')+vattr+'></video>';
   }
@@ -472,6 +473,22 @@ function picThumbHtml(pic, cls, count){
     (u.kind==='gif'||u.kind==='video'||u.kind==='live' ? '<span class="pic-dot">'+PIC_KIND_LABEL[u.kind]+'</span>' : '')+
     ((count && count > 1) ? '<span class="pic-count">'+count+'</span>' : '')+
     '</div>';
+}
+/* 用 innerHTML 塞进来的 video 在手机（尤其 iOS）经常只停在第一帧：
+   显式补上 muted / loop / playsinline 属性并主动 play()，让它真的动起来 */
+function kickMedia(root){
+  const box = root || document;
+  if(!box || !box.querySelectorAll) return;
+  Array.prototype.forEach.call(box.querySelectorAll('video'), v=>{
+    try{
+      v.muted = true; v.defaultMuted = true; v.loop = true;
+      v.playsInline = true;
+      v.setAttribute('muted',''); v.setAttribute('loop',''); v.setAttribute('playsinline','');
+      v.setAttribute('webkit-playsinline','');
+      const p = v.play && v.play();
+      if(p && p.catch) p.catch(()=>{});
+    }catch(e){}
+  });
 }
 /* 一个动作只有第 1 张做卡片缩略图，多张时角上标张数 */
 function itemThumbHtml(x, cls){
@@ -562,6 +579,7 @@ function renderCmPicPreview(){
     h += '<div class="cm-pic-warn">只有 1 张静态图，不会动。实况图再点一次「选择文件」补上它那段视频（MOV / MP4），会自动合成实况、原图当封面；也可以再选动图 / 视频，做成多张。</div>';
   }
   box.innerHTML = h;
+  kickMedia(box);
   box.querySelectorAll('.cm-pic-del').forEach(b=>{
     b.onclick = ()=>{
       const i = Number(b.dataset.i);
@@ -919,6 +937,7 @@ function openCustomDetail(x, kind){
       ? '<div class="ad-note">含跟练指引 '+x.guide.steps.length+' 步</div>' : '')+
     '<div class="ad-note">自建动作可以在「我的库」里编辑</div>';
   $('act-modal').classList.remove('hidden');
+  kickMedia($('act-body'));
 }
 
 /* --- 方案（两套方案）里的条目 --- */
@@ -1072,8 +1091,8 @@ function applySwap(pick){
 function findGuide(item){
   if(!item) return null;
   if(item.src !== 'A' && !(item.key && item.key.indexOf('c:')===0)) return null;
-  const arr = customListByKind(item.kind || 'strength');
-  const a = arr.find(x=>x.id===item.refId);
+  let a = customListByKind(item.kind || 'strength').find(x=>x.id===item.refId);
+  if(!a) a = gym.custom.concat(gym.customWarm, gym.customStretch).find(x=>x.id===item.refId);
   if(a && a.guide && a.guide.steps && a.guide.steps.length) return a.guide.steps;
   return null;
 }
@@ -1171,6 +1190,7 @@ function renderToday(){
   }
 
   box.innerHTML = html.join('');
+  kickMedia(box);
 
   // 事件
   box.querySelectorAll('.ps-add').forEach(b=>{
@@ -1440,6 +1460,7 @@ function renderCustom(){
         '<button class="mini-btn" type="button" data-op="edit">编辑</button>'+
         '<button class="mini-btn danger" type="button" data-op="del">删</button>'+
       '</div></div>').join('');
+  kickMedia(box);
   box.querySelectorAll('.cus-card').forEach(card=>{
     const id = card.dataset.id;
     card.querySelector('[data-op="edit"]').onclick = ()=>openCustom(id, mineType);
@@ -1452,6 +1473,29 @@ function renderCustom(){
         if(oldPics.length) dropUnusedFiles(oldPics);
       }
     };
+  });
+}
+
+/* ===== 编辑弹窗：类型（力量 / 热身 / 拉伸）可直接改，保存时搬到对应库 ===== */
+const CM_KINDS = [['strength','力量 / 有氧'],['warm','热身'],['stretch','拉伸']];
+function kindLabelOf(k){ return k==='warm' ? '热身' : (k==='stretch' ? '拉伸' : '力量 / 有氧'); }
+function syncCmKindUi(){
+  const sf = $('cm-strength-fields');
+  if(sf) sf.style.display = (cmKind==='strength') ? '' : 'none';
+  const t = $('cm-title');
+  if(t) t.textContent = (editingId ? '编辑' : '新建') + (cmKind==='strength' ? '动作' : kindLabelOf(cmKind)) +
+    ((editingId && cmKind !== editingKind) ? '（保存后移到「'+kindLabelOf(cmKind)+'」）' : '');
+}
+function renderCmKind(){
+  const box = $('cm-kind');
+  if(!box) return;
+  box.innerHTML = CM_KINDS.map(o =>
+    '<button type="button" class="chip'+(cmKind===o[0]?' on':'')+'" data-k="'+o[0]+'">'+o[1]+'</button>').join('');
+  box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    if(cmKind === b.dataset.k) return;
+    cmKind = b.dataset.k;
+    renderCmKind();
+    syncCmKindUi();
   });
 }
 
@@ -1480,8 +1524,9 @@ function openCustom(id, kind){
   editingKind = kind || mineType || 'strength';
   const arr = customListByKind(editingKind);
   const x = id ? arr.find(a=>a.id===id) : null;
-  const label = editingKind==='warm' ? '热身' : (editingKind==='stretch' ? '拉伸' : '动作');
-  $('cm-title').textContent = (id ? '编辑' : '新建') + label;
+  cmKind = editingKind;
+  renderCmKind();
+  syncCmKindUi();
   $('cm-name').value = x ? (x.name||'') : '';
   cmParts = x && x.part ? x.part.slice() : [];
   renderCmParts();
@@ -1491,9 +1536,7 @@ function openCustom(id, kind){
   $('cm-reps').value = x ? (x.reps||'') : '';
   $('cm-do').value = x && x.notesDo ? x.notesDo.join('\n') : '';
   $('cm-avoid').value = x && x.notesAvoid ? x.notesAvoid.join('\n') : '';
-  // 热身 / 拉伸不需要重量、组数、次数
-  const sf = $('cm-strength-fields');
-  if(sf) sf.style.display = (editingKind==='strength') ? '' : 'none';
+  // 热身 / 拉伸不需要重量、组数、次数（syncCmKindUi 已按 cmKind 切好）
   const steps = (x && x.guide && x.guide.steps) ? x.guide.steps : [];
   $('cm-steps').innerHTML = steps.map(stepRow).join('');
   bindStepRows();
@@ -1512,7 +1555,7 @@ function saveCustom(){
     const cd = Number(r.querySelector('.cm-step-cd').value)||0;
     return { text:t, cd:cd };
   }).filter(s=>s.text);
-  const isStrength = editingKind === 'strength';
+  const isStrength = cmKind === 'strength';
   const obj = {
     id: editingId || ('c'+Date.now()+Math.floor(Math.random()*1000)),
     name: name,
@@ -1525,16 +1568,29 @@ function saveCustom(){
     notesAvoid: lines($('cm-avoid').value)
   };
   if(steps.length) obj.guide = { steps };
-  const arr = customListByKind(editingKind);
-  const prevPics = editingId ? itemPics(arr.find(a=>a.id===editingId) || null) : [];
+  const fromKind = editingKind, toKind = cmKind;
+  const arr = customListByKind(toKind);
+  const moving = !!editingId && fromKind !== toKind;
+  const prevPics = editingId ? itemPics(customListByKind(fromKind).find(a=>a.id===editingId) || null) : [];
   const done = (pics)=>{
     pics = (pics || []).filter(Boolean);
     if(pics.length){ obj.pics = pics; obj.pic = pics[0]; }
     if(editingId){
-      const i = arr.findIndex(a=>a.id===editingId);
-      if(i>=0) arr[i] = obj; else arr.push(obj);
+      if(moving){
+        // 换类型：从原来的库删掉，进新库（id / 图片 / 指引 / 备注都保留）
+        [gym.custom, gym.customWarm, gym.customStretch].forEach(l=>{
+          const j = l.findIndex(a=>a.id===editingId);
+          if(j>=0) l.splice(j,1);
+        });
+        arr.push(obj);
+      }else{
+        const i = arr.findIndex(a=>a.id===editingId);
+        if(i>=0) arr[i] = obj; else arr.push(obj);
+      }
     }else arr.push(obj);
-    saveGym(); closeCustom(); renderCustom(); toast('已保存');
+    mineType = toKind;                    // 保存后直接显示在对应分类里
+    saveGym(); closeCustom(); renderCustom();
+    toast(moving ? '已保存，移到「'+kindLabelOf(toKind)+'」' : '已保存');
     if(prevPics.length && picsRefs(pics).join(',') !== picsRefs(prevPics).join(',')) dropUnusedFiles(prevPics);
   };
   const drafts = cmDrafts().slice();
@@ -1550,7 +1606,8 @@ function saveCustom(){
 function guideMediaOf(it, kind){
   if(!it || (it.src || 'B') !== 'A') return null;
   const id = it.refId || String(it.key||'').replace(/^[cb]:/,'');
-  const x = customListByKind(kind || it.kind || 'strength').find(a=>a.id === id);
+  let x = customListByKind(kind || it.kind || 'strength').find(a=>a.id === id);
+  if(!x) x = gym.custom.concat(gym.customWarm, gym.customStretch).find(a=>a.id === id);
   const pics = itemPics(x);
   return pics.length ? { pics: pics, pic: pics[0] } : null;
 }
@@ -1569,14 +1626,26 @@ function renderGuideMedia(){
   box.innerHTML = parts.join('');
   box.classList.toggle('two', parts.length > 1);   // 两张并排
   box.classList.remove('hidden');
+  kickMedia(box);
+  // 视频格式浏览器解不了（如安卓遇到 iPhone 的 HEVC MOV）→ 说清楚，别让人以为只是没动
+  Array.prototype.forEach.call(box.querySelectorAll('video'), v=>{
+    v.addEventListener('error', ()=>{
+      if(!box.contains(v) || box.querySelector('.guide-media-err')) return;
+      const tip = document.createElement('div');
+      tip.className = 'guide-media-err';
+      tip.textContent = '这个视频播不了（格式不支持），转成 MP4 再传一次';
+      box.appendChild(tip);
+    });
+  });
 }
 function playGuide(steps, media){
   if(!steps || !steps.length) return;
   guideSteps = steps.map(s=>({text:s.text||'', cd:Number(s.cd)||0}));
   guideIdx = 0;
   guideMedia = media || null;
-  renderGuideMedia();
+  // 先把指引层显示出来再塞媒体：iOS 上在 display:none 里创建的图 / 视频常常不开始播
   $('guide-overlay').classList.remove('hidden');
+  renderGuideMedia();
   showGuide();
 }
 function showGuide(){
@@ -1630,7 +1699,7 @@ function bindGym(){
   $('swap-modal').addEventListener('click', e=>{ if(e.target.id==='swap-modal') closeSwap(); });
   $('swap-search').addEventListener('input', e=>renderSwapList(e.target.value));
   $('guide-close').onclick = (e)=>{ e.stopPropagation(); closeGuide(); };
-  $('guide-overlay').onclick = ()=>{ guideIdx++; showGuide(); };
+  $('guide-overlay').onclick = ()=>{ guideIdx++; showGuide(); kickMedia($('guide-media')); };
   $('gk-prev').onclick = ()=>{
     if(!calView){ const n = new Date(); calView = { y:n.getFullYear(), m:n.getMonth() }; }
     calView.m--; if(calView.m < 0){ calView.m = 11; calView.y--; }
