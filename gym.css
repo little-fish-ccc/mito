@@ -328,3 +328,8 @@ section.hidden{display:none}
 .rec-edit-box .modal-actions{margin-top:10px}
 #rec-modal .modal-actions button.ghost{background:var(--card2);color:var(--sub);border:1px solid var(--line)}
 #rec-modal #rec-del{color:var(--bad);flex:0 0 60px}
+/* 编辑弹窗里的删除（原来在卡片上，挪进来了） */
+#custom-modal #cm-del{color:var(--bad);border-color:var(--pink);flex:0 0 62px}
+/* 我的库卡片只留两个按钮，整体更紧凑 */
+.cus-ops{gap:4px}
+.cus-ops .mini-btn{padding:4px 8px}
