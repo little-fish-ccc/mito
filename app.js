@@ -4,7 +4,7 @@
 const DB_KEY = 'mito_db_v1';
 const RAW_KEY = 'mito_db_v1__raw';   // 无法解析的旧数据留档，绝不覆盖
 let loadIssue = null;                // 读取异常信息 {reason, raw}
-const VERSION = '20261226c';
+const VERSION = '20261226d';
 
 const METRICS = {
   morning:{label:'体重（早）',unit:'斤',color:'blue',colorVar:'#90ACF4',dark:'#6B8BD9'},
