@@ -6,14 +6,14 @@
 <title>ATP 车间 · 今日训练</title>
 <meta name="description" content="今日训练 · 基础动作库 · 我的动作库">
 <meta name="theme-color" content="#FDF7F0">
-<link rel="manifest" href="manifest.json?v=20261227d">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261227d">
-<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261227d">
+<link rel="manifest" href="manifest.json?v=20261227e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=20261227e">
+<link rel="apple-touch-icon" href="icons/icon-180.png?v=20261227e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ATP 车间">
-<link rel="stylesheet" href="style.css?v=20261227d">
-<link rel="stylesheet" href="gym.css?v=20261227d">
+<link rel="stylesheet" href="style.css?v=20261227e">
+<link rel="stylesheet" href="gym.css?v=20261227e">
 </head>
 <body>
 <header class="app-header gym-header">
@@ -101,6 +101,9 @@
       <div><div class="form-label">组数</div><input id="cm-sets" type="number" min="1" placeholder="4"></div>
       <div><div class="form-label">每组次数</div><input id="cm-reps" type="text" placeholder="8-10"></div>
     </div>
+    <div class="form-row" id="cm-cardio-fields" style="display:none">
+      <div><div class="form-label">时间（分钟）</div><input id="cm-minutes" type="number" min="1" placeholder="30"></div>
+    </div>
     <div class="form-label">图片 / 动图 / 实况</div>
     <div class="cm-pic-row">
       <input id="cm-pic-file" type="file" accept="image/*,video/*" multiple>
@@ -140,6 +143,7 @@
   <div class="modal-box rec-edit-box">
     <div class="modal-title">编辑记录</div>
     <div class="rec-form rec-edit-form">
+      <input id="rec-e-minutes" type="number" min="1" placeholder="分钟" style="display:none">
       <input id="rec-e-weight" type="text" placeholder="重量">
       <input id="rec-e-sets" type="number" min="1" placeholder="组数">
       <input id="rec-e-reps" type="text" placeholder="个数">
@@ -179,7 +183,7 @@
 
 <div class="toast hidden" id="toast"></div>
 
-<script src="gym.js?v=20261227d"></script>
+<script src="gym.js?v=20261227e"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
