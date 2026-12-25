@@ -113,6 +113,7 @@ section.hidden{display:none}
 .form-label{font-size:11.5px;font-weight:800;color:var(--sub);margin:10px 2px 5px}
 .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .form-row > div{min-width:0}
+#cm-cardio-fields{grid-template-columns:1fr}
 .add-line{width:100%;padding:9px;border:1px dashed var(--line2);border-radius:10px;
   background:var(--card2);color:var(--sub);font-size:12.5px;font-weight:700;cursor:pointer;margin-bottom:8px}
 .cm-step-actions{display:flex;gap:8px}
@@ -315,6 +316,9 @@ section.hidden{display:none}
 #rec-modal .rec-form input[type=number]::-webkit-inner-spin-button,
 #rec-modal .rec-form input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .rec-form .rec-date{grid-column:1 / 3}
+/* 有氧记录：只填时间（分钟）+ 日期，记录按钮占整行 */
+.rec-form.cardio .rec-date{grid-column:2 / 4}
+.rec-form.cardio .rec-add{grid-column:1 / -1}
 .rec-form .rec-add{grid-column:3 / 4;border:none;border-radius:10px;padding:0 4px;height:40px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
   background:linear-gradient(90deg,var(--blue),var(--blue-dark));color:#fff;font-size:12.5px;font-weight:800}
