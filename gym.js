@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261225a';
+const GYM_VERSION = '20261225b';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -490,7 +490,10 @@ function renderCmPicPreview(){
   const names = [cmPic.img && cmPic.img.name, cmPic.video && cmPic.video.name].filter(Boolean).join(' + ');
   box.innerHTML = '<div class="ad-pic-frame">'+inner+
     '<span class="ad-gif-tag">'+PIC_KIND_LABEL[cmPic.kind]+'</span></div>'+
-    '<div class="cm-pic-info">'+esc(names || '已选图片')+'</div>';
+    '<div class="cm-pic-info">'+esc(names || '已选图片')+'</div>'+
+    (cmPic.kind === 'img'
+      ? '<div class="cm-pic-warn">只有 1 张静态图，不会动。实况图再点一次「选择文件」补上它那段视频（MOV / MP4），会自动合成实况、原图当封面。</div>'
+      : '');
 }
 function clearCmPic(){
   cmPic = null;
@@ -498,15 +501,55 @@ function clearCmPic(){
   if(inp) try{ inp.value = ''; }catch(e){}
   renderCmPicPreview();
 }
-/* 选文件：一张静图 → 图片；GIF → 动图；一段视频 → 视频；图 + 视频 → 实况 */
+/* 读文件字节 / 从 JPEG 里找内嵌的视频（安卓「动态照片」= 一张 JPG 里拼了一段 MP4） */
+function readAsArrayBuffer(blob){
+  return new Promise(res=>{
+    try{
+      const fr = new FileReader();
+      fr.onload = ()=>res(fr.result);
+      fr.onerror = ()=>res(null);
+      fr.readAsArrayBuffer(blob);
+    }catch(e){ res(null); }
+  });
+}
+function findEmbeddedMp4(buf){
+  if(!buf || buf.length < 512) return -1;
+  for(let i = buf.length - 4; i >= 4; i--){
+    if(buf[i] === 0x66 && buf[i+1] === 0x74 && buf[i+2] === 0x79 && buf[i+3] === 0x70){   // 'ftyp'
+      const start = i - 4;
+      const sz = (((buf[start]||0)<<24) | ((buf[start+1]||0)<<16) | ((buf[start+2]||0)<<8) | (buf[start+3]||0)) >>> 0;
+      const remain = buf.length - start;
+      if(remain >= 512 && (sz === 0 || sz === 1 || (sz >= 8 && sz <= remain + 8))) return start;
+    }
+  }
+  return -1;
+}
+async function sniffMotionPhoto(file){
+  try{
+    if(!file || !(/jpe?g/i.test(file.type || '') || /\.jpe?g$/i.test(file.name || ''))) return null;
+    const ab = await readAsArrayBuffer(file);
+    if(!ab) return null;
+    const buf = new Uint8Array(ab);
+    const at = findEmbeddedMp4(buf);
+    if(at < 0) return null;
+    const part = buf.slice(at);
+    const nm = (file.name || 'motion').replace(/\.[^.]+$/, '') + '.mp4';
+    try{ return new File([part], nm, { type: 'video/mp4' }); }
+    catch(e){ const b = new Blob([part], { type: 'video/mp4' }); try{ b.name = nm; }catch(e2){} return b; }
+  }catch(e){ return null; }
+}
+
+/* 选文件：静图 → 图片；GIF → 动图；一段视频 → 视频；图 + 视频 → 实况图
+   —— 图 / 视频可以分两次选（后选的补上另一个槽位），方便 iPhone 实况图（静图 + MOV 两个文件） */
 async function onPickPicFiles(fileList){
   const files = Array.prototype.slice.call(fileList || []);
   if(!files.length) return;
   const isImg = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || '');
   const isVid = f => /^video\//.test(f.type || '') || /\.(mp4|mov|m4v|webm|ogv)$/i.test(f.name || '');
+  const isGif = f => /^image\/gif$/i.test(f.type || '') || /\.gif$/i.test(f.name || '');
   const bad = files.find(f => /\.(heic|heif)$/i.test(f.name || '') || /image\/hei[fc]/i.test(f.type || ''));
   if(bad && !files.some(isVid) && files.length === 1){
-    toast('HEIC 浏览器显示不了，换成 JPG / PNG / GIF，或直接选视频');
+    toast('HEIC 浏览器显示不了：实况图的 MOV 一起选上，或换成 JPG');
     return;
   }
   const big = files.find(f => f.size > PIC_MAX);
@@ -516,29 +559,38 @@ async function onPickPicFiles(fileList){
   if(!imgs.length && !vids.length){ toast('只能选图片 / GIF / 视频（如 MP4、MOV）'); return; }
   if(imgs.length > 1) toast('一次只取一张图，多余的忽略了');
 
-  const imgFile = imgs[0] || null;
-  const vidFile = vids[0] || null;
-  const imgSlot = imgFile ? {
-    file: imgFile,
-    url: await urlForBlob(imgFile),
-    type: imgFile.type || '',
-    name: imgFile.name || ''
-  } : null;
-  const vidSlot = vidFile ? {
-    file: vidFile,
-    url: await urlForBlob(vidFile),
-    type: vidFile.type || '',
-    name: vidFile.name || ''
-  } : null;
+  let imgFile = imgs[0] || null;
+  let vidFile = vids[0] || null;
+  let sniffed = false;
+  if(imgFile && !vidFile && !isGif(imgFile)){
+    const got = await sniffMotionPhoto(imgFile);
+    if(got){ vidFile = got; sniffed = true; }
+  }
+  const toSlot = async (f)=> f ? { file:f, url: await urlForBlob(f), type:f.type||'', name:f.name||'' } : null;
+  const imgSlot = await toSlot(imgFile);
+  const vidSlot = await toSlot(vidFile);
+
+  const prev = cmPic || null;
+  let nImg = imgSlot || (prev ? prev.img : null);
+  let nVid = vidSlot || (prev ? prev.video : null);
+  if(vidSlot && !imgSlot && nImg && isGif(nImg)) nImg = null;          // 只补了视频：旧的是 GIF 就换成视频
+  if(imgSlot && isGif(imgSlot) && !vidSlot) nVid = null;               // 只换了 GIF：丢掉旧视频
+  if(!nImg && !nVid){ toast('没选到能用的文件'); return; }
+
   let kind = 'img';
-  if(imgSlot && vidSlot) kind = 'live';
-  else if(vidSlot) kind = 'video';
-  else if(imgSlot && (/^image\/gif$/i.test(imgSlot.type) || /\.gif$/i.test(imgSlot.name))) kind = 'gif';
-  cmPic = { kind: kind, img: imgSlot, video: vidSlot, changed: true, orig: cmPic && cmPic.orig ? cmPic.orig : null };
+  if(nImg && nVid) kind = 'live';
+  else if(nVid) kind = 'video';
+  else if(nImg && isGif(nImg)) kind = 'gif';
+
+  cmPic = { kind: kind, img: nImg, video: nVid, changed: true, orig: prev && prev.orig ? prev.orig : null };
   renderCmPicPreview();
   const inp = $('cm-pic-file');
   if(inp) try{ inp.value = ''; }catch(e){}
+  if(sniffed) toast('这张图里带的动图找到了 → 按实况图播');
+  else if(kind === 'live') toast('图 + 视频 → 实况图');
+  else if(vidSlot && !imgSlot && nImg) toast('视频补上了，原来那张图当封面');
 }
+
 /* 草稿 → 存进 IndexedDB，返回要写进动作里的 pic 记录 */
 async function commitPicDraft(){
   const d = cmPic;
