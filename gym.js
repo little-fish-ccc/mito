@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226c';
+const GYM_VERSION = '20261226d';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -1506,6 +1506,21 @@ function renderCmParts(){
     renderCmParts();
   });
 }
+/* 一键默认的跟练指引（载入后仍可逐行改 / 删 / 加） */
+const DEFAULT_GUIDE_STEPS = [
+  { text:'第一组', cd:60 },
+  { text:'第一次组间歇', cd:60 },
+  { text:'第二组', cd:60 },
+  { text:'第二次组间歇', cd:60 },
+  { text:'第三组', cd:60 },
+  { text:'第三次组间歇', cd:60 },
+  { text:'第四组', cd:60 },
+  { text:'结束', cd:120 }
+];
+function fillDefaultGuide(){
+  $('cm-steps').innerHTML = DEFAULT_GUIDE_STEPS.map(stepRow).join('');
+  bindStepRows();
+}
 function stepRow(s){
   return '<div class="cm-step">'+
     '<input class="cm-step-text" type="text" placeholder="这一步做什么" value="'+esc((s&&s.text)||'')+'">'+
@@ -1687,6 +1702,12 @@ function bindGym(){
   const picClr = $('cm-pic-clear');
   if(picClr) picClr.onclick = ()=>{ clearCmPic(); toast('已清除图片，保存后生效'); };
   $('cm-add-step').onclick = ()=>{ $('cm-steps').insertAdjacentHTML('beforeend', stepRow(null)); bindStepRows(); };
+  $('cm-default-steps').onclick = ()=>{
+    const has = [...document.querySelectorAll('#cm-steps .cm-step-text')].some(i=>i.value.trim());
+    if(has && !confirm('用默认指引替换当前的？')) return;
+    fillDefaultGuide();
+    toast('已载入默认指引');
+  };
   $('cm-cancel').onclick = closeCustom;
   $('cm-save').onclick = saveCustom;
   $('act-close').onclick = ()=>$('act-modal').classList.add('hidden');
