@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226b';
+const GYM_VERSION = '20261226c';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -512,11 +512,7 @@ function picsDetailHtml(pics){
     return '<div class="ad-gif ad-pic'+(multi?' ad-pic-multi':'')+'"><div class="ad-pic-frame">'+inner+
       '<span class="ad-gif-tag">'+label+'</span></div></div>';
   }).join('');
-  const kinds = list.map(picKindOf);
-  const moving = kinds.some(k=>k==='gif'||k==='video'||k==='live');
-  const note = multi
-    ? '<div class="ad-note">共 '+list.length+' 张，全部自动循环播放。</div>'
-    : (moving ? '<div class="ad-note">'+(kinds[0]==='gif' ? '动图会自动循环播放。' : '视频 / 实况会自动循环播放。')+'</div>' : '');
+  const note = multi ? '<div class="ad-note">共 '+list.length+' 张</div>' : '';
   return '<div class="ad-pic-list">'+frames+'</div>'+note;
 }
 
@@ -573,10 +569,10 @@ function renderCmPicPreview(){
   let h = '<div class="cm-pic-grid'+(drafts.length>1?' multi':'')+'">'+
     drafts.map((d,i)=>cmPicTileHtml(d, i, drafts.length)).join('')+'</div>';
   if(drafts.length > 1){
-    h += '<div class="cm-pic-summary">共 '+drafts.length+' 张 · 卡片缩略用第 1 张，详情全部显示，指引倒计时并排播前 2 张</div>';
+    h += '<div class="cm-pic-summary">共 '+drafts.length+' 张</div>';
   }
   if(drafts.length === 1 && draftKind(drafts[0]) === 'img'){
-    h += '<div class="cm-pic-warn">只有 1 张静态图，不会动。实况图再点一次「选择文件」补上它那段视频（MOV / MP4），会自动合成实况、原图当封面；也可以再选动图 / 视频，做成多张。</div>';
+    h += '<div class="cm-pic-warn">静图不会动，实况图请再选一次补上视频</div>';
   }
   box.innerHTML = h;
   kickMedia(box);
