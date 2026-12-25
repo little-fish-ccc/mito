@@ -205,6 +205,10 @@ section.hidden{display:none}
 .ad-gif img{display:block;width:100%;border-radius:14px;border:1px solid var(--line);background:#F1ECE3}
 .ad-gif-tag{position:absolute;left:7px;top:7px;background:rgba(0,0,0,.55);color:#fff;
   font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 7px}
+/* 详情里多张图：逐张排下来，都比单张矮一点 */
+.ad-pic-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 6px}
+.ad-pic-list .ad-gif.ad-pic{margin:0;width:100%;max-width:100%}
+.ad-pic-multi .pic-big{max-height:28vh}
 
 /* 安排日期（可提前排后面几天） */
 .day-row{display:flex;align-items:center;gap:8px;margin:-6px 0 12px}
@@ -224,6 +228,9 @@ section.hidden{display:none}
 .cus-pic .pic-thumb{width:100%;height:100%;object-fit:cover;display:block;background:#F1ECE3}
 .cus-pic .pic-dot{position:absolute;left:2px;bottom:2px;font-size:9px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px;line-height:1.5}
+/* 多张时右上角标张数（卡片缩略只显示第 1 张） */
+.pic-count{position:absolute;right:2px;top:2px;font-size:9px;font-weight:800;color:#fff;
+  background:rgba(0,0,0,.55);border-radius:5px;padding:0 4px;line-height:1.5}
 .ad-pic-frame{position:relative;display:flex;align-items:center;justify-content:center;
   width:100%;border-radius:14px;overflow:hidden;background:#F1ECE3;border:1px solid var(--line)}
 /* 自定义动作的图 / 动图 / 实况：大图、等比不裁剪 */
@@ -237,6 +244,18 @@ section.hidden{display:none}
   border:1px dashed var(--line2);background:var(--card2)}
 .cm-pic-row .mini-btn{margin-left:0;flex:0 0 auto;padding:8px 10px;font-size:11.5px}
 .cm-pic-preview{margin-top:8px}
+/* 编辑弹窗里在编的多张图：一排小图，每张能单独移除 */
+.cm-pic-grid{display:flex;flex-wrap:wrap;gap:8px}
+.cm-pic-item{position:relative;flex:0 0 auto;width:104px}
+.cm-pic-grid.multi .cm-pic-item{width:94px}
+.cm-pic-item .ad-pic-frame{width:100%;height:96px}
+.cm-pic-item .pic-big{width:100%;height:96px;max-width:100%;max-height:96px;object-fit:contain}
+.cm-pic-item .ad-gif-tag{left:4px;top:4px;font-size:9px;padding:1px 5px}
+.cm-pic-item .cm-pic-info{margin-top:3px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-pic-del{position:absolute;right:2px;top:2px;z-index:3;width:20px;height:20px;padding:0;
+  border:none;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;
+  line-height:1;cursor:pointer}
+.cm-pic-summary{margin-top:7px;font-size:11px;font-weight:700;color:var(--sub);line-height:1.5}
 .cm-pic-none{font-size:11.5px;font-weight:700;color:var(--muted);padding:6px 2px}
 .cm-pic-info{font-size:11px;font-weight:700;color:var(--sub);margin-top:5px;word-break:break-all}
 .cm-pic-hint{font-size:11px;color:var(--sub);line-height:1.55;margin:6px 2px 2px}
@@ -245,6 +264,7 @@ section.hidden{display:none}
 .pi-pic .pic-thumb{width:100%;height:100%;object-fit:cover;display:block}
 .pi-pic .pic-dot{position:absolute;left:1px;bottom:1px;font-size:8px;font-weight:800;color:#fff;
   background:rgba(0,0,0,.55);border-radius:4px;padding:0 3px;line-height:1.4}
+.pi-pic .pic-count{font-size:8px;padding:0 3px;line-height:1.4}
 
 /* 只拿到静态图时的提醒 */
 .cm-pic-warn{margin-top:6px;font-size:11px;font-weight:700;line-height:1.55;color:var(--sub);
@@ -269,3 +289,6 @@ section.hidden{display:none}
 .guide-media.hidden{display:none}
 .guide-media .pic-big{max-width:100%;max-height:30vh;border-radius:14px;
   border:1px solid var(--line);background:#F1ECE3;display:block}
+/* 倒计时上方并排播前两张 */
+.guide-media.two{gap:8px;align-items:flex-start}
+.guide-media.two .pic-big{flex:0 1 50%;width:50%;max-width:50%;max-height:24vh;object-fit:contain}
