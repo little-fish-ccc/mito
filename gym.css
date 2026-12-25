@@ -108,7 +108,8 @@ section.hidden{display:none}
 #custom-modal input, #custom-modal textarea{width:100%;box-sizing:border-box;
   border:1px solid var(--line2);border-radius:10px;padding:10px;font-size:13px;
   background:var(--card2);color:var(--text);margin-bottom:4px}
-#custom-modal textarea{resize:vertical;line-height:1.5}
+#custom-modal textarea{resize:none;line-height:1.5;min-height:60px;overflow-y:hidden;flex:0 0 auto}
+/* 每输一行自动增高，已输入的内容都看得见 */
 .form-label{font-size:11.5px;font-weight:800;color:var(--sub);margin:10px 2px 5px}
 .form-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .form-row > div{min-width:0}
