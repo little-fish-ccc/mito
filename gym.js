@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261226e';
+const GYM_VERSION = '20261226f';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -107,7 +107,8 @@ let gym = {
   custom: [], customWarm: [], customStretch: [],
   plans: {},         // 每天一份训练安排：{ 'YYYY-MM-DD': plan }
   plan: null,        // 正在看的那一天 = plans[viewDate]（同一对象）
-  logs: {}           // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
+  logs: {},          // 打卡记录：{ 'YYYY-MM-DD': { date, at, plan:{...} } }
+  records: {}        // 动作历史记录：{ 'a:<自建id>|b:<基础id>': [ {id, weight, sets, reps, date, at} ] }
 };
 let viewDate = todayStr();   // 正在安排的日期（默认今天，可提前排后面几天）
 let lastDay = todayStr();    // 上次见到「今天」是哪天，用来发现跨过十二点
@@ -168,6 +169,7 @@ function loadGym(){
       if(!gym.plans[d]) gym.plans[d] = normPlan(o.plan, d);
     }
     if(o && o.logs && typeof o.logs === 'object' && !Array.isArray(o.logs)) gym.logs = o.logs;
+    if(o && o.records && typeof o.records === 'object' && !Array.isArray(o.records)) gym.records = o.records;
   }catch(e){}
 }
 function saveGym(){
@@ -176,7 +178,7 @@ function saveGym(){
     if(viewDate && gym.plan) gym.plans[viewDate] = gym.plan;
     localStorage.setItem(GYM_KEY, JSON.stringify({
       custom: gym.custom, customWarm: gym.customWarm, customStretch: gym.customStretch,
-      plan: gym.plan, plans: gym.plans, logs: gym.logs
+      plan: gym.plan, plans: gym.plans, logs: gym.logs, records: gym.records
     }));
   }catch(e){}
 }
@@ -907,6 +909,130 @@ function randReplace(kind, excludeIds){
   return pool[Math.floor(Math.random()*pool.length)];
 }
 
+/* ============ 动作历史记录：每个动作一份，可多条、可编辑 ============ */
+function recKeyOf(id, src){ return (src === 'A' ? 'a:' : 'b:') + id; }
+function recordsOf(id, src){
+  if(!gym.records || typeof gym.records !== 'object' || Array.isArray(gym.records)) gym.records = {};
+  const k = recKeyOf(id, src);
+  if(!Array.isArray(gym.records[k])) gym.records[k] = [];
+  return gym.records[k];
+}
+function fmtRecDate(d){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+  return m ? (m[1] + '.' + Number(m[2]) + '.' + Number(m[3])) : (d || '');
+}
+/* 一条记录的文字：重量20kg-4组-8个-2026.12.25 */
+function recText(r){
+  r = r || {};
+  const out = [];
+  if(r.weight) out.push('重量' + r.weight);
+  if(r.sets) out.push(r.sets + '组');
+  if(r.reps) out.push(r.reps + '个');
+  out.push(fmtRecDate(r.date));
+  return out.join('-');
+}
+function sortedRecords(list){
+  return (list || []).slice().sort((a,b)=>{
+    const da = a.date || '', db = b.date || '';
+    if(da !== db) return da < db ? 1 : -1;
+    return (b.at || 0) - (a.at || 0);
+  });
+}
+function recListHtml(list){
+  return sortedRecords(list).map(r =>
+    '<div class="rec-item" data-rid="'+esc(r.id)+'">'+
+      '<span class="rec-text">'+esc(recText(r))+'</span>'+
+      '<button type="button" class="mini-btn rec-edit">编辑</button>'+
+    '</div>').join('');
+}
+/* 详情里的记录区：上面一行录入，下面是历史（新日期在上） */
+function recBoxHtml(id, src, def){
+  def = def || {};
+  return '<div class="rec-box" data-rec-id="'+esc(id)+'" data-rec-src="'+esc(src)+'">'+
+    '<div class="rec-form">'+
+      '<input class="rec-weight" type="text" placeholder="重量" value="'+esc(def.weight||'')+'">'+
+      '<input class="rec-sets" type="number" min="1" placeholder="组数" value="'+esc(def.sets||'')+'">'+
+      '<input class="rec-reps" type="text" placeholder="个数" value="'+esc(def.reps||'')+'">'+
+      '<input class="rec-date" type="date" value="'+esc(def.date||todayStr())+'">'+
+      '<button type="button" class="rec-add">记录</button>'+
+    '</div>'+
+    '<div class="rec-list">'+recListHtml(recordsOf(id, src))+'</div>'+
+  '</div>';
+}
+function syncRecList(box, id, src){
+  const listEl = box.querySelector('.rec-list');
+  if(!listEl) return;
+  listEl.innerHTML = recListHtml(recordsOf(id, src));
+  listEl.querySelectorAll('.rec-item').forEach(it=>{
+    it.onclick = ()=>openRecEdit(id, src, it.dataset.rid);
+  });
+}
+function bindRecBox(box){
+  if(!box) return;
+  const id = box.dataset.recId, src = box.dataset.recSrc;
+  const addBtn = box.querySelector('.rec-add');
+  if(addBtn) addBtn.onclick = ()=>{
+    const w = (box.querySelector('.rec-weight').value||'').trim();
+    const s = Number(box.querySelector('.rec-sets').value)||'';
+    const rp = (box.querySelector('.rec-reps').value||'').trim();
+    let date = box.querySelector('.rec-date').value || '';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = todayStr();
+    if(!w && !s && !rp){ toast('先填重量 / 组数 / 个数'); return; }
+    const list = recordsOf(id, src);
+    if(list.some(x=>x.weight===w && x.sets===s && x.reps===rp && x.date===date)){
+      toast('这条已经记过了'); return;
+    }
+    list.push({ id:'r'+Date.now()+Math.floor(Math.random()*1000), weight:w, sets:s, reps:rp, date:date, at:Date.now() });
+    saveGym();
+    syncRecList(box, id, src);
+    toast('已记录');
+  };
+  box.querySelectorAll('.rec-item').forEach(it=>{
+    it.onclick = ()=>openRecEdit(id, src, it.dataset.rid);
+  });
+}
+function syncRecLists(){
+  document.querySelectorAll('#act-body .rec-box').forEach(box=>{
+    syncRecList(box, box.dataset.recId, box.dataset.recSrc);
+  });
+}
+/* 编辑一条记录 */
+let recEditCtx = null;
+function openRecEdit(id, src, rid){
+  const rec = recordsOf(id, src).find(r=>r.id === rid);
+  if(!rec) return;
+  recEditCtx = { id:id, src:src, rid:rid };
+  $('rec-e-weight').value = rec.weight || '';
+  $('rec-e-sets').value = rec.sets || '';
+  $('rec-e-reps').value = rec.reps || '';
+  $('rec-e-date').value = rec.date || todayStr();
+  $('rec-modal').classList.remove('hidden');
+}
+function closeRecEdit(){ recEditCtx = null; $('rec-modal').classList.add('hidden'); }
+function saveRecEdit(){
+  if(!recEditCtx) return;
+  const rec = recordsOf(recEditCtx.id, recEditCtx.src).find(r=>r.id === recEditCtx.rid);
+  if(!rec){ closeRecEdit(); return; }
+  const w = ($('rec-e-weight').value||'').trim();
+  const s = Number($('rec-e-sets').value)||'';
+  const rp = ($('rec-e-reps').value||'').trim();
+  let date = $('rec-e-date').value || '';
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) date = rec.date || todayStr();
+  if(!w && !s && !rp){ toast('重量 / 组数 / 个数至少填一项'); return; }
+  rec.weight = w; rec.sets = s; rec.reps = rp; rec.date = date;
+  saveGym(); closeRecEdit(); syncRecLists();
+  toast('已保存');
+}
+function delRecEdit(){
+  if(!recEditCtx) return;
+  if(!confirm('删除这条记录？')) return;
+  const list = recordsOf(recEditCtx.id, recEditCtx.src);
+  const i = list.findIndex(r=>r.id === recEditCtx.rid);
+  if(i>=0) list.splice(i,1);
+  saveGym(); closeRecEdit(); syncRecLists();
+  toast('已删除');
+}
+
 /* 找详情用的原动作 */
 function openDetailById(kind, id, src){
   if(src === 'A'){
@@ -931,8 +1057,10 @@ function openCustomDetail(x, kind){
     (avoidList.length ? '<div class="ad-cues"><b>避免</b><ul>'+avoidList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
     (x.guide && x.guide.steps && x.guide.steps.length
       ? '<div class="ad-note">含跟练指引 '+x.guide.steps.length+' 步</div>' : '')+
+    recBoxHtml(x.id, 'A', { weight:x.weight||'', sets:x.sets||'', reps:x.reps||'', date:todayStr() })+
     '<div class="ad-note">自建动作可以在「我的库」里编辑</div>';
   $('act-modal').classList.remove('hidden');
+  bindRecBox($('act-body').querySelector('.rec-box'));
   kickMedia($('act-body'));
 }
 
@@ -1385,8 +1513,10 @@ function openActDetail(id){
       '<figure><img src="ex/'+esc(id)+'_1.jpg" alt=""><figcaption>结束</figcaption></figure>'+
     '</div>'+
     (x.desc?'<div class="ad-desc">'+esc(x.desc)+'</div>':'')+
-    (x.cues&&x.cues.length?'<div class="ad-cues"><b>动作要点</b><ul>'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'');
+    (x.cues&&x.cues.length?'<div class="ad-cues"><b>动作要点</b><ul>'+x.cues.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul></div>':'')+
+    recBoxHtml(id, 'B', { date:todayStr() });
   $('act-modal').classList.remove('hidden');
+  bindRecBox($('act-body').querySelector('.rec-box'));
 }
 
 function baseSource(){
@@ -1465,6 +1595,7 @@ function renderCustom(){
         const i = arr.findIndex(x=>x.id===id);
         const oldPics = i>=0 ? itemPics(arr[i]) : [];
         if(i>=0) arr.splice(i,1);
+        if(gym.records) delete gym.records['a:' + id];
         saveGym(); renderCustom();
         if(oldPics.length) dropUnusedFiles(oldPics);
       }
@@ -1723,6 +1854,10 @@ function bindGym(){
   $('cm-cancel').onclick = closeCustom;
   $('cm-save').onclick = saveCustom;
   $('act-close').onclick = ()=>$('act-modal').classList.add('hidden');
+  $('rec-cancel').onclick = closeRecEdit;
+  $('rec-save').onclick = saveRecEdit;
+  $('rec-del').onclick = delRecEdit;
+  $('rec-modal').addEventListener('click', e=>{ if(e.target.id==='rec-modal') closeRecEdit(); });
   $('act-modal').addEventListener('click', e=>{ if(e.target.id==='act-modal') $('act-modal').classList.add('hidden'); });
   $('swap-cancel').onclick = closeSwap;
   $('swap-modal').addEventListener('click', e=>{ if(e.target.id==='swap-modal') closeSwap(); });
