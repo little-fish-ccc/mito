@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261227c';
+const GYM_VERSION = '20261227d';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -1612,7 +1612,6 @@ function renderCustom(){
       '<div class="cus-ops">'+
         '<button class="mini-btn" type="button" data-op="rec">记录</button>'+
         '<button class="mini-btn" type="button" data-op="edit">编辑</button>'+
-        '<button class="mini-btn danger" type="button" data-op="del">删</button>'+
       '</div></div>').join('');
   kickMedia(box);
   box.querySelectorAll('.cus-card').forEach(card=>{
@@ -1629,17 +1628,6 @@ function renderCustom(){
       if(x) openCustomDetail(x, mineType, true);
     };
     card.querySelector('[data-op="edit"]').onclick = ()=>openCustom(id, mineType);
-    card.querySelector('[data-op="del"]').onclick = ()=>{
-      if(confirm('删除这个动作？')){
-        const lib = customListByKind(mineType);   // 一定从库本体删（arr 是筛选后的副本）
-        const i = lib.findIndex(x=>x.id===id);
-        const oldPics = i>=0 ? itemPics(lib[i]) : [];
-        if(i>=0) lib.splice(i,1);
-        if(gym.records) delete gym.records['a:' + id];
-        saveGym(); renderCustom();
-        if(oldPics.length) dropUnusedFiles(oldPics);
-      }
-    };
   });
 }
 
@@ -1728,7 +1716,24 @@ function openCustom(id, kind){
   const picInp = $('cm-pic-file');
   if(picInp) try{ picInp.value = ''; }catch(e){}
   renderCmPicPreview();
+  const delBtn = $('cm-del');
+  if(delBtn) delBtn.style.display = x ? '' : 'none';
   $('custom-modal').classList.remove('hidden');
+}
+/* 删除放在编辑弹窗里（不再占卡片位置） */
+function deleteEditingCustom(){
+  if(!editingId) return;
+  if(!confirm('删除这个动作？')) return;
+  const id = editingId;
+  let oldPics = [];
+  [gym.custom, gym.customWarm, gym.customStretch].forEach(l=>{
+    const i = l.findIndex(a=>a.id === id);
+    if(i >= 0){ oldPics = itemPics(l[i]); l.splice(i, 1); }
+  });
+  if(gym.records) delete gym.records['a:' + id];
+  saveGym(); closeCustom(); renderCustom();
+  if(oldPics.length) dropUnusedFiles(oldPics);
+  toast('已删除');
 }
 function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; cmPics = []; cmPic = null; }
 /* 注意什么 / 避免什么：随输入行数自动长高，回车后上面写过的仍看得见 */
@@ -1897,6 +1902,7 @@ function bindGym(){
   };
   $('cm-cancel').onclick = closeCustom;
   $('cm-save').onclick = saveCustom;
+  $('cm-del').onclick = deleteEditingCustom;
   $('act-close').onclick = ()=>$('act-modal').classList.add('hidden');
   $('rec-cancel').onclick = closeRecEdit;
   $('rec-save').onclick = saveRecEdit;
