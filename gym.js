@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261225d';
+const GYM_VERSION = '20261226a';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -122,9 +122,10 @@ let mineType = 'strength';   // strength | warm | stretch
 let editingId = null;
 let editingKind = 'strength';
 let cmParts = [];
-let cmPic = null;   // 编辑弹窗里正在选的图片/GIF/视频（草稿）：{kind, img:{ref?,file?,url,type,name}, video:{...}, changed, orig}
+let cmPics = [];    // 编辑弹窗里在编的图片（草稿数组，可多张）：每项 {kind, img:{ref?,file?,url,type,name}, video:{...}, changed, orig}
+let cmPic = null;   // 兼容镜像 = cmPics 的第一张（没有就 null）
 let guideTimer = null, guideSteps = [], guideIdx = 0;
-let guideMedia = null;   // 指引里展示的动作媒体：{pic}（我的库上传的图 / 动图 / 视频）
+let guideMedia = null;   // 指引里展示的动作媒体：{pics, pic}（我的库上传的图 / 动图 / 视频，倒计时上方并排播前两张）
 let swapCtx = null;   // 搜索替换的目标：{scope:'plan',which,kind,i} / {scope:'today',kind,i}
 let calView = null;   // 待办日历当前显示月份 {y, m(0-11)}
 let calSel = '';      // 日历里选中的日期
@@ -391,20 +392,34 @@ function picRefs(pic){
   if(pic.videoRef) out.push(pic.videoRef);
   return out;
 }
+/* 一个自建动作的全部图：新数据放在 pics 数组，老数据只有单个 pic（或直接是个数组） */
+function itemPics(x){
+  if(!x) return [];
+  if(Array.isArray(x.pics)) return x.pics.filter(Boolean);
+  if(Array.isArray(x.pic)) return x.pic.filter(Boolean);
+  if(x.pic) return [x.pic];
+  return [];
+}
+function picsRefs(pics){
+  const out = [];
+  (Array.isArray(pics) ? pics : [pics]).forEach(p=>{ picRefs(p).forEach(r=>{ if(out.indexOf(r) < 0) out.push(r); }); });
+  return out;
+}
 function eachCustomItem(fn){
   [gym.custom, gym.customWarm, gym.customStretch].forEach(list=>(list||[]).forEach(fn));
 }
 function allPicRefs(){
   const out = [];
-  eachCustomItem(x=>{ picRefs(x && x.pic).forEach(r=>{ if(out.indexOf(r) < 0) out.push(r); }); });
+  eachCustomItem(x=>{ picsRefs(itemPics(x)).forEach(r=>{ if(out.indexOf(r) < 0) out.push(r); }); });
   return out;
 }
 /* 没有 IndexedDB 的环境：把图片以 data: 形式塞进记录里，至少刷新不丢 */
 function primeInlinePicData(){
   eachCustomItem(x=>{
-    const p = x && x.pic; if(!p) return;
-    if(p.imgRef && p.imgData && !fileUrls[p.imgRef]) fileUrls[p.imgRef] = p.imgData;
-    if(p.videoRef && p.videoData && !fileUrls[p.videoRef]) fileUrls[p.videoRef] = p.videoData;
+    itemPics(x).forEach(p=>{
+      if(p.imgRef && p.imgData && !fileUrls[p.imgRef]) fileUrls[p.imgRef] = p.imgData;
+      if(p.videoRef && p.videoData && !fileUrls[p.videoRef]) fileUrls[p.videoRef] = p.videoData;
+    });
   });
 }
 async function hydrateGymFiles(){
@@ -416,10 +431,10 @@ async function hydrateGymFiles(){
   renderToday();
   return n;
 }
-/* 删掉没被任何动作引用的图片文件 */
-async function dropUnusedFiles(oldPic){
+/* 删掉没被任何动作引用的图片文件（可传单张 pic 或 pic 数组） */
+async function dropUnusedFiles(oldPics){
   const used = allPicRefs();
-  const olds = picRefs(oldPic).filter(r=>used.indexOf(r) < 0);
+  const olds = picsRefs(oldPics).filter(r=>used.indexOf(r) < 0);
   for(let i=0;i<olds.length;i++){
     const r = olds[i];
     if(hasIdb()){ try{ await idbDelFile(r); }catch(e){} }
@@ -447,7 +462,7 @@ function picElHtml(u, size){
   if(v) return '<video class="'+cls+'" src="'+esc(v)+'"'+vattr+'></video>';
   return '';
 }
-function picThumbHtml(pic, cls){
+function picThumbHtml(pic, cls, count){
   if(!pic) return '';
   const c = cls || 'cus-pic';
   const u = picUrlsOf(pic);
@@ -455,21 +470,40 @@ function picThumbHtml(pic, cls){
   if(!inner) return '<div class="'+c+' cus-pic-empty">图</div>';
   return '<div class="'+c+'">'+inner+
     (u.kind==='gif'||u.kind==='video'||u.kind==='live' ? '<span class="pic-dot">'+PIC_KIND_LABEL[u.kind]+'</span>' : '')+
+    ((count && count > 1) ? '<span class="pic-count">'+count+'</span>' : '')+
     '</div>';
+}
+/* 一个动作只有第 1 张做卡片缩略图，多张时角上标张数 */
+function itemThumbHtml(x, cls){
+  const pics = itemPics(x);
+  if(!pics.length) return '';
+  return picThumbHtml(pics[0], cls, pics.length);
 }
 function picDetailHtml(pic){
-  if(!pic) return '';
-  const u = picUrlsOf(pic);
-  const inner = picElHtml(u, 'big');
-  if(!inner) return '<div class="ad-note">图片还没载入，等一下或重新打开</div>';
-  return '<div class="ad-gif ad-pic"><div class="ad-pic-frame">'+inner+
-    '<span class="ad-gif-tag">'+PIC_KIND_LABEL[u.kind]+'</span></div>'+
-    (u.kind==='gif'||u.kind==='video'||u.kind==='live' ? '<div class="ad-note">'+
-      (u.kind==='gif' ? '动图会自动循环播放。' : '视频 / 实况会自动循环播放。')+'</div>' : '')+
-    '</div>';
+  return picsDetailHtml([pic]);
+}
+/* 详情：所有图都显示（多张时逐张排下来，标 1/3 2/3…） */
+function picsDetailHtml(pics){
+  const list = (Array.isArray(pics) ? pics : [pics]).filter(Boolean);
+  if(!list.length) return '';
+  const multi = list.length > 1;
+  const frames = list.map((pic, idx)=>{
+    const u = picUrlsOf(pic);
+    const inner = picElHtml(u, 'big');
+    if(!inner) return '<div class="ad-note">'+(multi ? '第 '+(idx+1)+' 张' : '图片')+'还没载入，等一下或重新打开</div>';
+    const label = (multi ? (idx+1)+'/'+list.length+' · ' : '') + PIC_KIND_LABEL[u.kind];
+    return '<div class="ad-gif ad-pic'+(multi?' ad-pic-multi':'')+'"><div class="ad-pic-frame">'+inner+
+      '<span class="ad-gif-tag">'+label+'</span></div></div>';
+  }).join('');
+  const kinds = list.map(picKindOf);
+  const moving = kinds.some(k=>k==='gif'||k==='video'||k==='live');
+  const note = multi
+    ? '<div class="ad-note">共 '+list.length+' 张，全部自动循环播放。</div>'
+    : (moving ? '<div class="ad-note">'+(kinds[0]==='gif' ? '动图会自动循环播放。' : '视频 / 实况会自动循环播放。')+'</div>' : '');
+  return '<div class="ad-pic-list">'+frames+'</div>'+note;
 }
 
-/* --- 编辑弹窗：选择 / 预览 / 清除 --- */
+/* --- 编辑弹窗：选择 / 预览 / 清除（可放多张） --- */
 function picDraftFromPic(pic){
   if(!pic) return null;
   const u = picUrlsOf(pic);
@@ -481,23 +515,67 @@ function picDraftFromPic(pic){
     orig: pic
   };
 }
+function isGifSlot(slot){
+  return !!slot && (/^image\/gif$/i.test(slot.type || '') || /\.gif$/i.test(slot.name || ''));
+}
+function draftKind(d){
+  if(!d) return 'img';
+  if(d.img && d.video) return 'live';
+  if(d.video) return 'video';
+  if(d.img && isGifSlot(d.img)) return 'gif';
+  return 'img';
+}
+/* 当前在编的草稿列表；兼容直接改 cmPic 的老写法 */
+function cmDrafts(){
+  if(!cmPics.length){ if(cmPic) cmPics = [cmPic]; return cmPics; }
+  if(cmPic === null) return [];
+  if(cmPics[0] !== cmPic) cmPics = [cmPic];
+  return cmPics;
+}
+function setCmDrafts(list){
+  cmPics = (list || []).filter(Boolean);
+  cmPic = cmPics[0] || null;
+}
+function cmPicTileHtml(d, i, total){
+  const u = { kind: draftKind(d), img: d.img ? d.img.url : '', video: d.video ? d.video.url : '' };
+  const inner = picElHtml(u, 'big');
+  if(!inner) return '<div class="cm-pic-item"><div class="cm-pic-none">第 '+(i+1)+' 张读取中…</div></div>';
+  const names = [d.img && d.img.name, d.video && d.video.name].filter(Boolean).join(' + ');
+  const tag = (total > 1 ? (i+1)+'/'+total+' · ' : '') + PIC_KIND_LABEL[u.kind];
+  return '<div class="cm-pic-item" data-i="'+i+'">'+
+    '<div class="ad-pic-frame">'+inner+'<span class="ad-gif-tag">'+tag+'</span></div>'+
+    '<button type="button" class="cm-pic-del" data-i="'+i+'" title="移除这张">✕</button>'+
+    '<div class="cm-pic-info">'+esc(names || '已选图片')+'</div>'+
+    '</div>';
+}
 function renderCmPicPreview(){
   const box = $('cm-pic-preview');
   if(!box) return;
-  if(!cmPic){ box.innerHTML = '<div class="cm-pic-none">还没有图片</div>'; return; }
-  const u = { kind: cmPic.kind, img: cmPic.img ? cmPic.img.url : '', video: cmPic.video ? cmPic.video.url : '' };
-  const inner = picElHtml(u, 'big');
-  if(!inner){ box.innerHTML = '<div class="cm-pic-none">图片读取中…</div>'; return; }
-  const names = [cmPic.img && cmPic.img.name, cmPic.video && cmPic.video.name].filter(Boolean).join(' + ');
-  box.innerHTML = '<div class="ad-pic-frame">'+inner+
-    '<span class="ad-gif-tag">'+PIC_KIND_LABEL[cmPic.kind]+'</span></div>'+
-    '<div class="cm-pic-info">'+esc(names || '已选图片')+'</div>'+
-    (cmPic.kind === 'img'
-      ? '<div class="cm-pic-warn">只有 1 张静态图，不会动。实况图再点一次「选择文件」补上它那段视频（MOV / MP4），会自动合成实况、原图当封面。</div>'
-      : '');
+  const drafts = cmDrafts();
+  if(!drafts.length){ box.innerHTML = '<div class="cm-pic-none">还没有图片</div>'; return; }
+  let h = '<div class="cm-pic-grid'+(drafts.length>1?' multi':'')+'">'+
+    drafts.map((d,i)=>cmPicTileHtml(d, i, drafts.length)).join('')+'</div>';
+  if(drafts.length > 1){
+    h += '<div class="cm-pic-summary">共 '+drafts.length+' 张 · 卡片缩略用第 1 张，详情全部显示，指引倒计时并排播前 2 张</div>';
+  }
+  if(drafts.length === 1 && draftKind(drafts[0]) === 'img'){
+    h += '<div class="cm-pic-warn">只有 1 张静态图，不会动。实况图再点一次「选择文件」补上它那段视频（MOV / MP4），会自动合成实况、原图当封面；也可以再选动图 / 视频，做成多张。</div>';
+  }
+  box.innerHTML = h;
+  box.querySelectorAll('.cm-pic-del').forEach(b=>{
+    b.onclick = ()=>{
+      const i = Number(b.dataset.i);
+      const list = cmDrafts().slice();
+      if(!list[i]) return;
+      list.splice(i,1);
+      setCmDrafts(list);
+      renderCmPicPreview();
+      toast('已移除第 ' + (i+1) + ' 张，保存后生效');
+    };
+  });
 }
 function clearCmPic(){
-  cmPic = null;
+  setCmDrafts([]);
   const inp = $('cm-pic-file');
   if(inp) try{ inp.value = ''; }catch(e){}
   renderCmPicPreview();
@@ -540,68 +618,117 @@ async function sniffMotionPhoto(file){
   }catch(e){ return null; }
 }
 
-/* 选文件：静图 → 图片；GIF → 动图；一段视频 → 视频；图 + 视频 → 实况图
-   —— 图 / 视频可以分两次选（后选的补上另一个槽位），方便 iPhone 实况图（静图 + MOV 两个文件） */
+/* 选文件：静图 → 图片；GIF → 动图；一段视频 → 视频；图 + 视频 → 实况图（可多张，一次能选好几个）
+   —— 图 / 视频也可以分两次选（后选的补上另一个槽位），方便 iPhone 实况图（静图 + MOV 两个文件） */
+const PIC_MAX_COUNT = 9;   // 一个动作最多放几张
 async function onPickPicFiles(fileList){
   const files = Array.prototype.slice.call(fileList || []);
   if(!files.length) return;
   const isImg = f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name || '');
   const isVid = f => /^video\//.test(f.type || '') || /\.(mp4|mov|m4v|webm|ogv)$/i.test(f.name || '');
   const isGif = f => /^image\/gif$/i.test(f.type || '') || /\.gif$/i.test(f.name || '');
-  const bad = files.find(f => /\.(heic|heif)$/i.test(f.name || '') || /image\/hei[fc]/i.test(f.type || ''));
-  if(bad && !files.some(isVid) && files.length === 1){
+  const isHeic = f => /\.(heic|heif)$/i.test(f.name || '') || /image\/hei[fc]/i.test(f.type || '');
+  const usable = files.filter(f => !isHeic(f));
+  const bad = files.find(isHeic);
+  if(bad && !usable.length){
     toast('HEIC 浏览器显示不了：实况图的 MOV 一起选上，或换成 JPG');
     return;
   }
-  const big = files.find(f => f.size > PIC_MAX);
+  if(bad && usable.length) toast('HEIC 那张跳过了（浏览器显示不了），其余照常加');
+  const big = usable.find(f => f.size > PIC_MAX);
   if(big){ toast('文件太大（限 ' + Math.round(PIC_MAX/1024/1024) + 'MB 以内）'); return; }
-  const imgs = files.filter(isImg);
-  const vids = files.filter(isVid);
+  const imgs = usable.filter(isImg);
+  const vids = usable.filter(isVid);
   if(!imgs.length && !vids.length){ toast('只能选图片 / GIF / 视频（如 MP4、MOV）'); return; }
-  if(imgs.length > 1) toast('一次只取一张图，多余的忽略了');
 
-  let imgFile = imgs[0] || null;
-  let vidFile = vids[0] || null;
-  let sniffed = false;
-  if(imgFile && !vidFile && !isGif(imgFile)){
-    const got = await sniffMotionPhoto(imgFile);
-    if(got){ vidFile = got; sniffed = true; }
+  /* 一张图和一段视频配成一组（同名优先；只选了一图一视频也配上） */
+  const baseName = f => String(f.name || '').replace(/\.[^.]+$/, '').toLowerCase();
+  const spare = vids.slice();
+  const groups = [];
+  let sniffed = 0;
+  for(let i=0;i<imgs.length;i++){
+    const im = imgs[i];
+    let vid = null;
+    if(!isGif(im)){
+      const k = spare.findIndex(v => baseName(v) && baseName(v) === baseName(im));
+      if(k >= 0) vid = spare.splice(k,1)[0];
+      else {
+        const got = await sniffMotionPhoto(im);       // 安卓「动态照片」：一张 JPG 里内嵌 MP4
+        if(got){ vid = got; sniffed++; }
+      }
+    }
+    groups.push({ img: im, vid: vid });
   }
+  if(imgs.length === 1 && !groups[0].vid && !isGif(imgs[0]) && spare.length === 1){
+    groups[0].vid = spare.shift();
+  }
+  spare.forEach(v => groups.push({ img: null, vid: v }));
+
   const toSlot = async (f)=> f ? { file:f, url: await urlForBlob(f), type:f.type||'', name:f.name||'' } : null;
-  const imgSlot = await toSlot(imgFile);
-  const vidSlot = await toSlot(vidFile);
+  const entries = [];
+  for(let i=0;i<groups.length;i++){
+    const img = await toSlot(groups[i].img);
+    const video = await toSlot(groups[i].vid);
+    if(!img && !video) continue;
+    const d = { img: img, video: video, changed: true, orig: null };
+    d.kind = draftKind(d);
+    entries.push(d);
+  }
+  if(!entries.length){ toast('没选到能用的文件'); return; }
 
-  const prev = cmPic || null;
-  let nImg = imgSlot || (prev ? prev.img : null);
-  let nVid = vidSlot || (prev ? prev.video : null);
-  if(vidSlot && !imgSlot && nImg && isGif(nImg)) nImg = null;          // 只补了视频：旧的是 GIF 就换成视频
-  if(imgSlot && isGif(imgSlot) && !vidSlot) nVid = null;               // 只换了 GIF：丢掉旧视频
-  if(!nImg && !nVid){ toast('没选到能用的文件'); return; }
+  /* 只选了 1 个、列表里本来也只有 1 张、且能配上 → 合成实况（原来那张图 / 视频保留）
+     已经有多张时，新选的一律当成新增一张 */
+  const list = cmDrafts().slice();
+  const last = list[list.length - 1];
+  let note = '';
+  if(entries.length === 1 && list.length === 1 && last){
+    const e = entries[0];
+    if(!e.img && e.video && last.img && !last.video && !isGifSlot(last.img)){
+      last.video = e.video; last.kind = draftKind(last); last.changed = true;
+      note = '视频补上了，原来那张图当封面';
+      entries.length = 0;
+    }else if(e.img && !e.video && !last.img && last.video){
+      last.img = e.img; last.kind = draftKind(last); last.changed = true;
+      note = '图 + 视频 → 实况图';
+      entries.length = 0;
+    }
+  }
 
-  let kind = 'img';
-  if(nImg && nVid) kind = 'live';
-  else if(nVid) kind = 'video';
-  else if(nImg && isGif(nImg)) kind = 'gif';
-
-  cmPic = { kind: kind, img: nImg, video: nVid, changed: true, orig: prev && prev.orig ? prev.orig : null };
+  const room = PIC_MAX_COUNT - list.length;
+  let add = entries, capped = false;
+  if(add.length > room){
+    if(room <= 0){ toast('最多放 ' + PIC_MAX_COUNT + ' 张，先移除几张再加'); return; }
+    toast('最多放 ' + PIC_MAX_COUNT + ' 张，多的忽略了');
+    capped = true;
+    add = add.slice(0, room);
+  }
+  setCmDrafts(list.concat(add));
   renderCmPicPreview();
   const inp = $('cm-pic-file');
   if(inp) try{ inp.value = ''; }catch(e){}
-  if(sniffed) toast('这张图里带的动图找到了 → 按实况图播');
-  else if(kind === 'live') toast('图 + 视频 → 实况图');
-  else if(vidSlot && !imgSlot && nImg) toast('视频补上了，原来那张图当封面');
+
+  if(note) toast(note);
+  else if(capped) {}                       // 上面已经提示过上限
+  else if(!add.length) toast('已更新');
+  else if(add.length > 1) toast('加了 ' + add.length + ' 张，共 ' + (list.length + add.length) + ' 张');
+  else if(sniffed) toast('这张图里带的动图找到了 → 按实况图播');
+  else if(add[0].kind === 'live') toast('图 + 视频 → 实况图');
+  else if(add[0].kind === 'gif') toast('动图加上了，自动循环播');
+  else if(add[0].kind === 'video') toast('视频加上了，自动循环播');
+  else toast('图片加上了');
 }
 
-/* 草稿 → 存进 IndexedDB，返回要写进动作里的 pic 记录 */
-async function commitPicDraft(){
-  const d = cmPic;
+/* 草稿 → 存进 IndexedDB，返回要写进动作里的 pic 记录（多张就逐张来） */
+async function commitPicOne(d){
   if(!d) return null;
   if(!d.changed) return d.orig || null;
-  const out = { kind: d.kind };
+  const out = { kind: d.kind || draftKind(d) };
   const store = async (slot, key)=>{
     if(!slot) return;
     if(slot.ref){
       out[key+'Ref'] = slot.ref; out[key+'Type'] = slot.type || ''; out[key+'Name'] = slot.name || '';
+      const u = fileUrls[slot.ref] || '';
+      if(/^data:/.test(u) && u.length < 1500000) out[key+'Data'] = u;    // 没有 IndexedDB 时的兜底
       return;
     }
     if(!slot.file) return;
@@ -614,6 +741,15 @@ async function commitPicDraft(){
   await store(d.img, 'img');
   await store(d.video, 'video');
   if(!out.imgRef && !out.videoRef) return null;
+  return out;
+}
+async function commitPicDrafts(list){
+  const drafts = (list || cmDrafts()).slice();
+  const out = [];
+  for(let i=0;i<drafts.length;i++){
+    const pic = await commitPicOne(drafts[i]);
+    if(pic) out.push(pic);
+  }
   return out;
 }
 
@@ -775,7 +911,7 @@ function openCustomDetail(x, kind){
   $('act-body').innerHTML =
     '<div class="ad-name">'+esc(x.name||'未命名')+'<span class="act-type">自建 · '+label+'</span></div>'+
     tagsHtml(x.part, x.muscles)+
-    picDetailHtml(x.pic)+
+    picsDetailHtml(itemPics(x))+
     (meta ? '<div class="ad-desc">'+esc(meta)+'</div>' : '')+
     (doList.length ? '<div class="ad-cues"><b>注意</b><ul>'+doList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
     (avoidList.length ? '<div class="ad-cues"><b>避免</b><ul>'+avoidList.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>' : '')+
@@ -1180,7 +1316,7 @@ function todayRow(kind, it, i){
   const meta = kind==='strength' ? (itemMeta(it) || '—')
     : (kind==='cardio' ? ((it.minutes||20)+' 分钟') : sub);
   const mine = src==='A' ? customListByKind(kind).find(a=>a.id === (it.refId || String(it.key||'').replace(/^c:/,''))) : null;
-  const thumb = mine && mine.pic ? picThumbHtml(mine.pic, 'pi-pic') : '';
+  const thumb = mine ? itemThumbHtml(mine, 'pi-pic') : '';
   return '<div class="plan-item'+(it.done?' done':'')+'" data-kind="'+kind+'" data-i="'+i+'">'+
     '<button class="pi-chk" type="button">✓</button>'+
     thumb+
@@ -1294,7 +1430,7 @@ function renderCustom(){
 
   box.innerHTML = arr.map(x =>
     '<div class="cus-card" data-id="'+esc(x.id)+'">'+
-      picThumbHtml(x.pic)+
+      itemThumbHtml(x)+
       '<div class="cus-main">'+
         '<div class="cus-name">'+esc(x.name||'未命名')+'</div>'+
         tagsHtml(x.part, x.muscles)+
@@ -1310,10 +1446,10 @@ function renderCustom(){
     card.querySelector('[data-op="del"]').onclick = ()=>{
       if(confirm('删除这个动作？')){
         const i = arr.findIndex(x=>x.id===id);
-        const oldPic = i>=0 ? (arr[i].pic || null) : null;
+        const oldPics = i>=0 ? itemPics(arr[i]) : [];
         if(i>=0) arr.splice(i,1);
         saveGym(); renderCustom();
-        if(oldPic) dropUnusedFiles(oldPic);
+        if(oldPics.length) dropUnusedFiles(oldPics);
       }
     };
   });
@@ -1361,13 +1497,13 @@ function openCustom(id, kind){
   const steps = (x && x.guide && x.guide.steps) ? x.guide.steps : [];
   $('cm-steps').innerHTML = steps.map(stepRow).join('');
   bindStepRows();
-  cmPic = picDraftFromPic(x && x.pic ? x.pic : null);
+  setCmDrafts(itemPics(x).map(picDraftFromPic));
   const picInp = $('cm-pic-file');
   if(picInp) try{ picInp.value = ''; }catch(e){}
   renderCmPicPreview();
   $('custom-modal').classList.remove('hidden');
 }
-function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; cmPic = null; }
+function closeCustom(){ $('custom-modal').classList.add('hidden'); editingId = null; cmPics = []; cmPic = null; }
 function saveCustom(){
   const name = ($('cm-name').value||'').trim();
   if(!name){ toast('先写名称'); return; }
@@ -1390,20 +1526,22 @@ function saveCustom(){
   };
   if(steps.length) obj.guide = { steps };
   const arr = customListByKind(editingKind);
-  const prevPic = editingId ? ((arr.find(a=>a.id===editingId) || {}).pic || null) : null;
-  const done = (pic)=>{
-    if(pic) obj.pic = pic;
+  const prevPics = editingId ? itemPics(arr.find(a=>a.id===editingId) || null) : [];
+  const done = (pics)=>{
+    pics = (pics || []).filter(Boolean);
+    if(pics.length){ obj.pics = pics; obj.pic = pics[0]; }
     if(editingId){
       const i = arr.findIndex(a=>a.id===editingId);
       if(i>=0) arr[i] = obj; else arr.push(obj);
     }else arr.push(obj);
     saveGym(); closeCustom(); renderCustom(); toast('已保存');
-    if(prevPic && picRefs(pic).join(',') !== picRefs(prevPic).join(',')) dropUnusedFiles(prevPic);
+    if(prevPics.length && picsRefs(pics).join(',') !== picsRefs(prevPics).join(',')) dropUnusedFiles(prevPics);
   };
-  if(cmPic && cmPic.changed){
-    commitPicDraft().then(done).catch(()=>toast('图片没存上，再试一次'));
+  const drafts = cmDrafts().slice();
+  if(drafts.some(d=>d && d.changed)){
+    commitPicDrafts(drafts).then(done).catch(()=>toast('图片没存上，再试一次'));
   }else{
-    done(cmPic && cmPic.orig ? cmPic.orig : null);
+    done(drafts.map(d=> d && d.orig ? d.orig : null));
   }
 }
 
@@ -1413,15 +1551,23 @@ function guideMediaOf(it, kind){
   if(!it || (it.src || 'B') !== 'A') return null;
   const id = it.refId || String(it.key||'').replace(/^[cb]:/,'');
   const x = customListByKind(kind || it.kind || 'strength').find(a=>a.id === id);
-  return (x && x.pic) ? { pic: x.pic } : null;
+  const pics = itemPics(x);
+  return pics.length ? { pics: pics, pic: pics[0] } : null;
 }
 function renderGuideMedia(){
   const box = $('guide-media');
   if(!box) return;
-  let inner = '';
-  if(guideMedia && guideMedia.pic) inner = picElHtml(picUrlsOf(guideMedia.pic), 'big');
-  if(!inner){ box.innerHTML = ''; box.classList.add('hidden'); return; }
-  box.innerHTML = inner;
+  const list = guideMedia
+    ? (Array.isArray(guideMedia.pics) ? guideMedia.pics : (guideMedia.pic ? [guideMedia.pic] : [])).filter(Boolean)
+    : [];
+  const parts = [];
+  list.slice(0, 2).forEach(p=>{ const h = picElHtml(picUrlsOf(p), 'big'); if(h) parts.push(h); });
+  if(!parts.length){
+    box.innerHTML = ''; box.classList.remove('two'); box.classList.add('hidden');
+    return;
+  }
+  box.innerHTML = parts.join('');
+  box.classList.toggle('two', parts.length > 1);   // 两张并排
   box.classList.remove('hidden');
 }
 function playGuide(steps, media){
