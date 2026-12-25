@@ -2,7 +2,7 @@
    数据：基础动作库（内置常量）+ 我的动作库（localStorage: mito_gym_v1）
 */
 const GYM_KEY = 'mito_gym_v1';
-const GYM_VERSION = '20261225b';
+const GYM_VERSION = '20261225c';
 const $ = (id) => document.getElementById(id);
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function todayStr(){const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
@@ -838,13 +838,36 @@ function todayDel(kind, i){
 }
 
 /* --- 搜索替换弹窗 --- */
+const SWAP_KINDS = ['warm','strength','cardio','stretch'];
+function kindLabel(k){ return TYPE_LABEL[k] || '力量'; }
 function openSwap(ctx){
   swapCtx = ctx;
   const inp = $('swap-search');
   if(inp) inp.value = '';
+  const t = $('swap-title');
+  if(t) t.textContent = (ctx && ctx.scope === 'add') ? ('添加到 · ' + kindLabel(ctx.kind)) : '换一个动作';
+  renderSwapKinds();
   renderSwapList('');
   $('swap-modal').classList.remove('hidden');
   if(inp && inp.focus) try{ inp.focus(); }catch(e){}
+}
+/* 添加模式：弹窗里可以随时切到另一类（热身 / 力量 / 有氧 / 拉伸） */
+function renderSwapKinds(){
+  const bar = $('swap-kinds');
+  if(!bar) return;
+  if(!swapCtx || swapCtx.scope !== 'add'){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = SWAP_KINDS.map(k=>'<button type="button" class="chip'+(k===swapCtx.kind?' on':'')+
+    '" data-k="'+k+'">'+kindLabel(k)+'</button>').join('');
+  bar.querySelectorAll('.chip').forEach(b=>{
+    b.onclick = ()=>{
+      if(!swapCtx || swapCtx.scope !== 'add') return;
+      swapCtx.kind = b.dataset.k;
+      const t = $('swap-title'); if(t) t.textContent = '添加到 · ' + kindLabel(swapCtx.kind);
+      renderSwapKinds();
+      renderSwapList($('swap-search') ? $('swap-search').value : '');
+    };
+  });
 }
 function closeSwap(){
   swapCtx = null;
@@ -861,9 +884,16 @@ function renderSwapList(q){
     return hay.indexOf(kw) >= 0;
   }) : all;
   if(!list.length){ box.innerHTML = '<div class="empty small">没搜到，换个词试试</div>'; return; }
+  const adding = swapCtx.scope === 'add';
+  const inPlan = (p)=>{
+    if(!adding) return false;
+    const arr = (gym.plan && gym.plan[swapCtx.kind]) || [];
+    return arr.some(x => (x.refId || String(x.key||'').replace(/^[cb]:/,'')) === p.item.id && (x.src||'B') === p.src);
+  };
   box.innerHTML = list.map((p, idx) =>
-    '<button type="button" class="swap-row" data-k="'+idx+'">'+
+    '<button type="button" class="swap-row'+(inPlan(p)?' already':'')+'" data-k="'+idx+'">'+
       '<span class="swap-name">'+esc(p.item.name)+'</span>'+
+      (inPlan(p) ? '<span class="swap-tag">已在单里</span>' : '')+
       '<span class="swap-src'+(p.src==='A'?' mine':'')+'">'+(p.src==='A'?'自建':'基础')+'</span>'+
     '</button>').join('');
   box.querySelectorAll('.swap-row').forEach(b=>{
@@ -872,6 +902,20 @@ function renderSwapList(q){
 }
 function applySwap(pick){
   const ctx = swapCtx; if(!ctx || !pick) return;
+  if(ctx.scope === 'add'){                    // 给训练单新增一条（不加就关，可以连着加）
+    if(!gym.plan) gym.plan = ensurePlan(viewDate || todayStr());
+    const k = ctx.kind;
+    if(!Array.isArray(gym.plan[k])) gym.plan[k] = [];
+    const id = pick.item.id;
+    const dup = gym.plan[k].some(x => (x.refId || String(x.key||'').replace(/^[cb]:/,'')) === id && (x.src||'B') === pick.src);
+    if(dup){ toast('「'+pick.item.name+'」已经在单里了'); return; }
+    gym.plan[k].push(makeTodayItem(k, pick.item, pick.src));
+    if(gym.plans && viewDate) gym.plans[viewDate] = gym.plan;
+    saveGym(); renderToday();
+    toast('已加到「'+kindLabel(k)+'」：'+pick.item.name);
+    renderSwapList($('swap-search') ? $('swap-search').value : '');
+    return;
+  }
   if(ctx.scope === 'plan'){
     const arr = plans && plans[ctx.which] && plans[ctx.which][ctx.kind];
     if(arr && arr[ctx.i]) arr[ctx.i] = Object.assign({}, pick.item, {__src: pick.src});
@@ -918,26 +962,32 @@ function renderToday(){
       (isToday ? '还没有今日计划 —— 上面选部位，点「给我两套方案」'
                : '这一天还没有安排 —— 上面选部位，点「给我两套方案」')+
       (up.length ? '<div class="day-upcoming">已提前排好：'+up.map(k=>k.slice(5)).join('、')+'（点上面日期切过去看）</div>' : '')+
+      '<div class="empty-add"><button type="button" class="mini-btn" id="plan-empty-add">＋ 手动加一条</button></div>'+
       '</div>';
+    const ea = $('plan-empty-add');
+    if(ea) ea.onclick = ()=>openSwap({scope:'add', kind:'strength'});
     return;
   }
   const html = [];
   const dayWord = isToday ? '今天' : '这一天';
 
   // 热身
-  html.push('<div class="plan-sec"><div class="ps-title">🔥 热身</div>');
+  html.push('<div class="plan-sec"><div class="ps-title">🔥 热身'+
+    '<button class="ps-add" type="button" data-kind="warm" title="加一条">＋</button></div>');
   if(!p.warm || !p.warm.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.warm.forEach((it,i)=>html.push(todayRow('warm', it, i)));
   html.push('</div>');
 
   // 力量
-  html.push('<div class="plan-sec"><div class="ps-title">🏋️ 力量</div>');
+  html.push('<div class="plan-sec"><div class="ps-title">🏋️ 力量'+
+    '<button class="ps-add" type="button" data-kind="strength" title="加一条">＋</button></div>');
   if(!p.strength || !p.strength.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.strength.forEach((it,i)=>html.push(todayRow('strength', it, i)));
   html.push('</div>');
 
   // 有氧
-  html.push('<div class="plan-sec"><div class="ps-title">🏃 有氧</div>');
+  html.push('<div class="plan-sec"><div class="ps-title">🏃 有氧'+
+    '<button class="ps-add" type="button" data-kind="cardio" title="加一条">＋</button></div>');
   if(!p.cardio || !p.cardio.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.cardio.forEach((it,i)=>html.push(todayRow('cardio', it, i)));
   html.push('</div>');
@@ -959,7 +1009,8 @@ function renderToday(){
   html.push('</div>');
 
   // 拉伸
-  html.push('<div class="plan-sec"><div class="ps-title">🧘 拉伸</div>');
+  html.push('<div class="plan-sec"><div class="ps-title">🧘 拉伸'+
+    '<button class="ps-add" type="button" data-kind="stretch" title="加一条">＋</button></div>');
   if(!p.stretch || !p.stretch.length) html.push('<div class="empty small">'+dayWord+'还没有安排</div>');
   else p.stretch.forEach((it,i)=>html.push(todayRow('stretch', it, i)));
   html.push('</div>');
@@ -985,6 +1036,9 @@ function renderToday(){
   box.innerHTML = html.join('');
 
   // 事件
+  box.querySelectorAll('.ps-add').forEach(b=>{
+    b.onclick = (e)=>{ e.stopPropagation(); openSwap({scope:'add', kind:b.dataset.kind}); };
+  });
   box.querySelectorAll('.plan-item').forEach(el=>{
     const kind = el.dataset.kind, i = Number(el.dataset.i);
     const chk = el.querySelector('.pi-chk');

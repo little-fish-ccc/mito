@@ -249,3 +249,17 @@ section.hidden{display:none}
 /* 只拿到静态图时的提醒 */
 .cm-pic-warn{margin-top:6px;font-size:11px;font-weight:700;line-height:1.55;color:var(--sub);
   background:var(--card2);border:1px dashed var(--line2);border-radius:8px;padding:6px 8px}
+
+/* 训练单：分区加一条 */
+.ps-title{display:flex;align-items:center;gap:8px}
+.ps-add{flex:0 0 auto;width:23px;height:23px;padding:0;border-radius:8px;cursor:pointer;
+  font-family:inherit;font-size:13px;font-weight:800;line-height:1;
+  color:var(--sub);background:var(--card2);border:1px dashed var(--line2)}
+.ps-add:active{transform:scale(.93)}
+.empty-add{margin-top:10px}
+.empty-add .mini-btn{margin-left:0}
+
+/* 添加到训练单的弹窗 */
+.swap-kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.swap-row.already{opacity:.55}
+.swap-tag{flex:0 0 auto;font-size:10px;font-weight:800;color:var(--sub)}
